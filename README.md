@@ -25,6 +25,10 @@
   <a href="https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest/download/DiskPulsePortable.exe">
     <img src="https://img.shields.io/badge/Download_Portable-DiskPulsePortable.exe-06D6D6?style=for-the-badge&labelColor=1C1C20" alt="Download DiskPulsePortable.exe (No Install)" />
   </a>
+  &nbsp;
+  <a href="https://youtu.be/vg_CcQgvvw0">
+    <img src="https://img.shields.io/badge/Watch_Intro-YouTube_(1:33)-FF0033?style=for-the-badge&logo=youtube&logoColor=FFFFFF&labelColor=1C1C20" alt="Watch DiskPulse Introduction on YouTube" />
+  </a>
 </p>
 
 <p align="center">
@@ -35,8 +39,14 @@
 
 **DiskPulse** is a native Windows desktop alternative to Hard Disk Sentinel built with **zero external binaries** (no `smartctl.exe`, no Electron, no WebView2), **zero background services**, **zero forced autorun**, and **zero Windows Explorer icon registry hacks**. Close the window and DiskPulse exits completely to `0% CPU` and `0 MB RAM`.
 
+## Introduction Video
+
 <p align="center">
-  <img src="docs/screenshots/overview.png" alt="DiskPulse Overview" width="880" />
+  <a href="https://youtu.be/vg_CcQgvvw0" title="Watch DiskPulse v2.1 Introduction on YouTube">
+    <img src="docs/screenshots/youtube-intro.jpg" alt="Watch DiskPulse v2.1 Introduction Video on YouTube" width="880" />
+  </a>
+  <br />
+  <sub>▶ Click the thumbnail above to watch the <b>DiskPulse v2.1 Introduction & Walkthrough</b> on <a href="https://youtu.be/vg_CcQgvvw0">YouTube</a> (1080p 60fps).</sub>
 </p>
 
 ---
@@ -67,6 +77,10 @@
 ---
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/overview.png" alt="DiskPulse Overview" width="880" />
+</p>
 
 | S.M.A.R.T. Telemetry & Offset Calibration | Surface Diagnostics & Hardware Self-Test |
 | :---: | :---: |

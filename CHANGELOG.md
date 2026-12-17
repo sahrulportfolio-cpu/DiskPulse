@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to **DiskPulse** are documented here.
+
+## [2.1.0] — 2026-12-17
+### Added
+- **Bilingual UI (`EN` / `ID`):** Instant language switching between English and Bahasa Indonesia (labels, health diagnostics, and S.M.A.R.T. attribute descriptions).
+- **S.M.A.R.T. Attribute Inspector:** Interactive bottom panel explaining the diagnostic meaning and severity of any selected ATA or NVMe attribute.
+- **Pure Dark Custom Controls:** Replaced native Win32 white `ComboBox` and gray `NumericUpDown` spinners with custom matte-obsidian `DarkSelect` and `DarkStepper` controls.
+- **USB Hot-Plug Auto-Detection:** Automatic debounced drive refresh on `WM_DEVICECHANGE` when plugging or unplugging external USB drives.
+- **Health % Trend Chart:** Added `Temperature (°C)` / `Health (%)` toggle in *Trends & Temp* backed by persistent multi-day `history.csv`.
+- **Surface Map Hover HUD:** Hovering any block in Surface Diagnostics shows block index, exact GB offset, and read latency (`ms`).
+- **Auto-Polling Hardware Self-Test:** Automatic 5-second firmware progress polling with animated progress bar and completion notification.
+- **SSD TRIM & Disk Write Cache Detection:** Native `IOCTL_STORAGE_QUERY_PROPERTY` descriptors shown in *Drive Information*.
+- **Multi-Drive Overflow Support:** Horizontal paging/scroll controls in `DriveCardStrip` when more than 4 drives are connected.
+- **On-Demand Update Checker & Release Integrity:** Built-in GitHub Releases update checker, Win32 assembly version metadata, automated `SHA256SUMS.txt`, and local self-signing helper (`scripts/sign_local.ps1`).
+
+## [2.0.0] — 2026-12-17
+### Added
+- Complete matte-obsidian UI redesign with frameless Windows 11 rounded shell, custom vector sidebar navigation, and modular drive cards.
+- Custom DiskPulse multi-resolution squircle icon (`16px`–`256px`).
+- Native USB external enclosure support via SCSI SAT-16 (`0x85`), SAT-12 (`0xA1`), and Realtek RTL9210 NVMe-over-USB (`0xE6`).
+- Non-destructive Surface Read Scanner (400 / 1,000 blocks) and Hardware S.M.A.R.T. Short/Extended Self-Test.
+- Real-time Disk Performance Monitor (`PhysicalDisk` counters) and Sequential Read + Random Seek Benchmark.
+- S.M.A.R.T. Error Offset Calibration saved per drive serial.
+- ATA APM & AAM Acoustic/Power Management controls.
+- Persistent multi-day temperature & health history log (`%LocalAppData%\DiskPulse\history.csv`).
+- Optional (off-by-default) System Tray live temperature icon, Windows Autorun, and Thermal/Health Alerts.
+- Multi-format report exporter (Dark HTML, TXT, JSON).
+- Native dark-mode Windows Installer & Clean Uninstaller (`DiskPulseSetup.exe`) with EULA and full Windows Installed Apps registration.
+
+## [1.0.0] — 2026-12-17
+### Added
+- Initial lightweight standalone portable release with native NVMe Health Log (`0x02`) and ATA S.M.A.R.T. scanning, Phison/Apacer `0xE7` wear decoding, and dark master-detail UI.

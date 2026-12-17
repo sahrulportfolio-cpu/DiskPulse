@@ -1,0 +1,16 @@
+# Compiled build outputs (distributed via GitHub Releases)
+bin/
+obj/
+*.exe
+*.pdb
+
+# Raw uncropped icon source (processed assets DiskPulse.ico & DiskPulse.png are tracked)
+assets/source_icon.jpg
+
+# IDE / OS artifacts
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

@@ -227,7 +227,7 @@ namespace DiskPulseSetup
         public SetupWizardForm()
         {
             _logo = SetupTheme.LoadLogo();
-            Text = "DiskPulse v2.1 Setup";
+            Text = "DiskPulse v2.2 Setup";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(710, 500);
@@ -260,7 +260,7 @@ namespace DiskPulseSetup
             // Top drag / close bar
             var topBar = new Panel { Dock = DockStyle.Top, Height = 38, BackColor = SetupTheme.BgBody };
             topBar.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) NativeWin.Drag(Handle); };
-            var lblTop = new Label { Text = "DiskPulse v2.1 Setup Wizard", Font = SetupTheme.FontSmall, ForeColor = SetupTheme.TextMuted, Location = new Point(22, 12), AutoSize = true };
+            var lblTop = new Label { Text = "DiskPulse v2.2 Setup Wizard", Font = SetupTheme.FontSmall, ForeColor = SetupTheme.TextMuted, Location = new Point(22, 12), AutoSize = true };
             lblTop.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) NativeWin.Drag(Handle); };
             var closeBtn = new Label { Text = "×", Font = new Font("Segoe UI", 12f), ForeColor = SetupTheme.TextSecondary, Size = new Size(34, 30), TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Right, Cursor = Cursors.Hand };
             closeBtn.MouseEnter += delegate { closeBtn.BackColor = SetupTheme.Critical; closeBtn.ForeColor = Color.White; };
@@ -317,7 +317,7 @@ namespace DiskPulseSetup
                 g.DrawImage(_logo, new Rectangle(22, 22, 34, 34));
             }
             TextRenderer.DrawText(g, "DiskPulse", SetupTheme.FontTitle, new Rectangle(64, 21, 130, 22), SetupTheme.TextPrimary, TextFormatFlags.Left);
-            TextRenderer.DrawText(g, "Free Edition · v2.1", SetupTheme.FontSmall, new Rectangle(64, 41, 130, 16), SetupTheme.TextMuted, TextFormatFlags.Left);
+            TextRenderer.DrawText(g, "Free Edition · v2.2", SetupTheme.FontSmall, new Rectangle(64, 41, 130, 16), SetupTheme.TextMuted, TextFormatFlags.Left);
 
             for (int i = 0; i < _steps.Length; i++)
             {
@@ -376,7 +376,7 @@ namespace DiskPulseSetup
             var body = new Label
             {
                 UseMnemonic = false,
-                Text = "This wizard will install DiskPulse v2.1 on your computer.\n\n" +
+                Text = "This wizard will install DiskPulse v2.2 on your computer.\n\n" +
                        "What's included:\n" +
                        "  •  Native NVMe, SATA, and USB SAT S.M.A.R.T. health telemetry\n" +
                        "  •  Non-destructive Surface Read Scanner & Auto-Poll Self-Test\n" +
@@ -488,7 +488,7 @@ namespace DiskPulseSetup
             var iTitle = new Label { Text = "Installing DiskPulse", Font = SetupTheme.FontTitle, ForeColor = SetupTheme.TextPrimary, Location = new Point(0, 12), AutoSize = true };
             _lblProgDetail = new Label { Text = "Preparing installation...", Font = SetupTheme.FontSmall, ForeColor = SetupTheme.TextSecondary, Location = new Point(0, 56), Size = new Size(440, 24) };
             _progBar = new WizProgressBar { Location = new Point(0, 88), Width = 440, Height = 12 };
-            _chkLaunchAfter = MakeOptionCheck("Launch DiskPulse v2.1 now", true, 134);
+            _chkLaunchAfter = MakeOptionCheck("Launch DiskPulse v2.2 now", true, 134);
             _chkLaunchAfter.Visible = false;
             _pInstall.Controls.AddRange(new Control[] { iTitle, _lblProgDetail, _progBar, _chkLaunchAfter });
         }
@@ -664,7 +664,7 @@ namespace DiskPulseSetup
                         if (ukey != null)
                         {
                             ukey.SetValue("DisplayName", "DiskPulse", RegistryValueKind.String);
-                            ukey.SetValue("DisplayVersion", "2.1.0", RegistryValueKind.String);
+                            ukey.SetValue("DisplayVersion", "2.2.0", RegistryValueKind.String);
                             ukey.SetValue("Publisher", "DiskPulse Open Source", RegistryValueKind.String);
                             ukey.SetValue("DisplayIcon", icoFile, RegistryValueKind.String);
                             ukey.SetValue("InstallLocation", targetDir, RegistryValueKind.String);
@@ -675,7 +675,7 @@ namespace DiskPulseSetup
                         }
                     }
 
-                    SetProg(100, "DiskPulse v2.1 has been installed successfully!");
+                    SetProg(100, "DiskPulse v2.2 has been installed successfully!");
                     BeginInvoke((MethodInvoker)delegate
                     {
                         _installDone = true;

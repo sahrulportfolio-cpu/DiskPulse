@@ -33,8 +33,10 @@ namespace DiskPulse.Core
             { "btn.export",        new[] { "Export", "Ekspor" } },
             { "btn.apply",         new[] { "Apply Offset", "Terapkan" } },
             { "btn.reset",         new[] { "Reset", "Reset" } },
-            { "btn.quick_scan",    new[] { "Quick Surface Scan", "Scan Cepat (400 Blok)" } },
-            { "btn.deep_scan",     new[] { "Deep Surface Scan", "Scan Mendalam (1000)" } },
+            { "btn.quick_scan",    new[] { "Quick Scan (400)", "Scan Cepat (400)" } },
+            { "btn.deep_scan",     new[] { "Deep Scan (1000)", "Scan Dalam (1000)" } },
+            { "btn.repair_weak",   new[] { "Repair Weak", "Perbaiki Sektor" } },
+            { "btn.reinit_surf",   new[] { "Reinitialise Disk", "Reinitialise Disk" } },
             { "btn.pause",         new[] { "Pause", "Jeda" } },
             { "btn.resume",        new[] { "Resume", "Lanjut" } },
             { "btn.stop",          new[] { "Stop", "Hentikan" } },
@@ -73,6 +75,7 @@ namespace DiskPulse.Core
             { "surf.ext",          new[] { "Extended Self-Test", "Tes Lengkap" } },
             { "surf.check",        new[] { "Check Status", "Cek Status" } },
             { "surf.abort",        new[] { "Abort", "Batalkan" } },
+            { "surf.sys_blocked",  new[] { "BLOCKED: Cannot run write/reinitialise on the active Windows OS disk.", "DIBLOKIR: Tidak dapat menjalankan tulis/reinitialise pada disk sistem Windows." } },
 
             // Performance
             { "perf.read",         new[] { "Read Speed", "Kecepatan Baca" } },

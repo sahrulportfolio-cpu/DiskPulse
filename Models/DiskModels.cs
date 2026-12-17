@@ -26,7 +26,16 @@ namespace DiskPulse.Models
         GoodFast = 1,    // < 50 ms
         GoodNormal = 2,  // 50..150 ms
         SlowWeak = 3,    // > 150 ms
-        BadError = 4     // Read failed
+        BadError = 4,    // Read/Write failed
+        Repaired = 5     // Weak/bad sector rewritten & verified clean
+    }
+
+    public enum SurfaceTestMode
+    {
+        QuickRead = 0,
+        DeepRead = 1,
+        RepairWeakSectors = 2,
+        ReinitialiseSurface = 3
     }
 
     public class VolumeInfo

@@ -12,6 +12,15 @@ namespace DiskPulse.Hardware
         public const uint FILE_SHARE_WRITE = 0x00000002;
         public const uint OPEN_EXISTING = 3;
         public const uint FILE_FLAG_NO_BUFFERING = 0x20000000;
+        public const uint FILE_FLAG_WRITE_THROUGH = 0x80000000;
+
+        // Volume Lock / Dismount & Disk Property IOCTLs
+        public const uint FSCTL_LOCK_VOLUME = 0x00090018;
+        public const uint FSCTL_UNLOCK_VOLUME = 0x0009001C;
+        public const uint FSCTL_DISMOUNT_VOLUME = 0x00090020;
+        public const uint IOCTL_DISK_UPDATE_PROPERTIES = 0x00070140;
+        public const uint IOCTL_DISK_GET_LENGTH_INFO = 0x0007405C;
+        public const uint IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS = 0x00560000;
 
         // Storage / SMART / SCSI IOCTLs
         public const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
@@ -115,6 +124,30 @@ namespace DiskPulse.Hardware
             uint nNumberOfBytesToRead,
             out uint lpNumberOfBytesRead,
             IntPtr lpOverlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool WriteFile(
+            SafeFileHandle hFile,
+            IntPtr lpBuffer,
+            uint nNumberOfBytesToWrite,
+            out uint lpNumberOfBytesWritten,
+            IntPtr lpOverlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FlushFileBuffers(SafeFileHandle hFile);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        public static extern IntPtr FindFirstVolume(System.Text.StringBuilder lpszVolumeName, uint cchBufferLength);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FindNextVolume(IntPtr hFindVolume, System.Text.StringBuilder lpszVolumeName, uint cchBufferLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool FindVolumeClose(IntPtr hFindVolume);
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(

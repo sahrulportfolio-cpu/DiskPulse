@@ -15,9 +15,11 @@ namespace DiskPulse.UI
         private bool _pressed;
         private bool _primary;
         private bool _danger;
+        private bool _warning;
 
         public bool Primary { get { return _primary; } set { _primary = value; Invalidate(); } }
         public bool Danger { get { return _danger; } set { _danger = value; Invalidate(); } }
+        public bool WarningAccent { get { return _warning; } set { _warning = value; Invalidate(); } }
 
         public PulseButton()
         {
@@ -42,6 +44,7 @@ namespace DiskPulse.UI
             if (!Enabled) { bg = Theme.BgWell; border = Theme.BorderSubtle; fg = Theme.TextMuted; }
             else if (_primary) { bg = _pressed ? Color.FromArgb(14, 185, 110) : (_hover ? Color.FromArgb(26, 240, 148) : Theme.PulseGreen); border = bg; fg = Color.FromArgb(12, 16, 14); }
             else if (_danger) { bg = _pressed ? Color.FromArgb(65, 22, 32) : (_hover ? Color.FromArgb(58, 22, 31) : Theme.CriticalBg); border = Theme.Critical; fg = Theme.Critical; }
+            else if (_warning) { bg = _pressed ? Color.FromArgb(62, 46, 18) : (_hover ? Color.FromArgb(56, 42, 17) : Theme.WarningBg); border = Theme.Warning; fg = Theme.Warning; }
             else { bg = _pressed ? Theme.BgWell : (_hover ? Theme.BgCardHover : Theme.BgCard); border = _hover ? Theme.BorderBright : Theme.Border; fg = Theme.TextPrimary; }
 
             var rect = new Rectangle(0, 0, Width - 1, Height - 1);
@@ -511,7 +514,7 @@ namespace DiskPulse.UI
                 g.FillPath(vb, vp);
                 g.DrawPath(vpen, vp);
             }
-            TextRenderer.DrawText(g, "v2.1", Theme.FontTiny, verRect, Theme.TextSecondary,
+            TextRenderer.DrawText(g, "v2.2", Theme.FontTiny, verRect, Theme.TextSecondary,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
             var selRect = GetSelectorRect();
@@ -977,6 +980,7 @@ namespace DiskPulse.UI
             using (var bNorm = new SolidBrush(Theme.PulseCyan))
             using (var bSlow = new SolidBrush(Theme.Warning))
             using (var bBad = new SolidBrush(Theme.Critical))
+            using (var bRepaired = new SolidBrush(Theme.PulsePurple))
             using (var pAct = new Pen(Color.White, 1.2f))
             {
                 for (int i = 0; i < _blocks.Length; i++)
@@ -990,6 +994,7 @@ namespace DiskPulse.UI
                         case SurfaceBlockState.GoodNormal: br = bNorm; break;
                         case SurfaceBlockState.SlowWeak: br = bSlow; break;
                         case SurfaceBlockState.BadError: br = bBad; break;
+                        case SurfaceBlockState.Repaired: br = bRepaired; break;
                         default: br = bPending; break;
                     }
                     g.FillRectangle(br, x, y, cellW, cellH);
@@ -1007,20 +1012,22 @@ namespace DiskPulse.UI
                     ? _offsets[_hoverIndex] / 1073741824.0
                     : (_diskSizeBytes > 0 ? (_diskSizeBytes / 1073741824.0) * ((double)_hoverIndex / _blocks.Length) : 0);
                 string stLabel = st == SurfaceBlockState.Pending ? "Not scanned yet"
-                    : (st == SurfaceBlockState.BadError ? "BAD SECTOR (Read Error)"
+                    : (st == SurfaceBlockState.BadError ? "BAD SECTOR (I/O Error)"
+                    : (st == SurfaceBlockState.Repaired ? string.Format("{0:0.1} ms (Remapped / Repaired)", _latencies[_hoverIndex])
                     : string.Format("{0:0.1} ms ({1})", _latencies[_hoverIndex],
-                        st == SurfaceBlockState.SlowWeak ? "Slow / Weak" : (st == SurfaceBlockState.GoodNormal ? "Normal" : "Fast")));
+                        st == SurfaceBlockState.SlowWeak ? "Slow / Weak" : (st == SurfaceBlockState.GoodNormal ? "Normal" : "Fast"))));
                 string hud = string.Format("Block #{0} / {1}  ·  Offset: {2:0.1} GB  ·  {3}",
                     _hoverIndex + 1, _blocks.Length, gb, stLabel);
                 Color col = st == SurfaceBlockState.BadError ? Theme.Critical
-                    : (st == SurfaceBlockState.SlowWeak ? Theme.Warning : (st == SurfaceBlockState.Pending ? Theme.TextMuted : Theme.PulseGreen));
+                    : (st == SurfaceBlockState.Repaired ? Theme.PulsePurple
+                    : (st == SurfaceBlockState.SlowWeak ? Theme.Warning : (st == SurfaceBlockState.Pending ? Theme.TextMuted : Theme.PulseGreen)));
                 TextRenderer.DrawText(g, hud, Theme.FontMono, hudRect, col, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
             else
             {
                 string legend = Loc.IsId
-                    ? "Arahkan kursor ke kotak blok untuk detail  ·  ■ Cepat (<45ms)  ■ Normal  ■ Lambat (>180ms)  ■ Rusak"
-                    : "Hover any block to inspect offset & latency  ·  ■ Fast (<45ms)  ■ Normal  ■ Slow (>180ms)  ■ Bad";
+                    ? "Hover blok untuk detail  ·  ■ Cepat (<45ms)  ■ Normal  ■ Lambat (>180ms)  ■ Remapped  ■ Rusak"
+                    : "Hover block for details  ·  ■ Fast (<45ms)  ■ Normal  ■ Slow (>180ms)  ■ Remapped  ■ Bad";
                 TextRenderer.DrawText(g, legend, Theme.FontTiny, hudRect, Theme.TextMuted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
         }

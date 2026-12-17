@@ -35,6 +35,7 @@ namespace DiskPulse.UI
         public static readonly Color WarningBg = Color.FromArgb(44, 34, 15);        // #2C220F
         public static readonly Color Critical = Color.FromArgb(244, 63, 94);        // #F43F5E
         public static readonly Color CriticalBg = Color.FromArgb(48, 20, 27);       // #30141B
+        public static readonly Color PulsePurple = Color.FromArgb(168, 85, 247);    // #A855F7 (Remapped / Repaired)
 
         // DWM border BGR (#2A2A30 -> 0x00302A2A)
         public const int DwmBorderBgr = 0x00302A2A;

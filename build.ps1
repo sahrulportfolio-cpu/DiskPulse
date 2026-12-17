@@ -107,7 +107,7 @@ $hSetup = (Get-FileHash $setupOut -Algorithm SHA256).Hash
 $hPortable = (Get-FileHash $portableOut -Algorithm SHA256).Hash
 $sumsPath = Join-Path $outDir 'SHA256SUMS.txt'
 @(
-    "# DiskPulse v2.1.0 SHA-256 Checksums"
+    "# DiskPulse v2.2.0 SHA-256 Checksums"
     "$hSetup  DiskPulseSetup.exe"
     "$hPortable  DiskPulsePortable.exe"
 ) | Set-Content -Path $sumsPath -Encoding UTF8

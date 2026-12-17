@@ -154,6 +154,8 @@ namespace DiskPulse.UI.Panels
         private RoundedCard _controlCard;
         private PulseButton _btnQuick;
         private PulseButton _btnFull;
+        private PulseButton _btnRepair;
+        private PulseButton _btnReinit;
         private PulseButton _btnPause;
         private PulseButton _btnStop;
         private Label _lblScanStatus;
@@ -169,6 +171,7 @@ namespace DiskPulse.UI.Panels
         private PulseButton _btnAbortSelf;
 
         public event EventHandler<string> SelfTestFinished;
+        public event EventHandler SurfaceWriteFinished;
 
         public SurfaceTestView()
         {
@@ -200,17 +203,21 @@ namespace DiskPulse.UI.Panels
             _controlCard = new RoundedCard { Dock = DockStyle.Top, Height = 82, Padding = new Padding(14, 10, 14, 10), FillColor = Theme.BgCard };
             var btnRow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, WrapContents = false, BackColor = Theme.BgCard };
 
-            _btnQuick = new PulseButton { Text = Loc.T("btn.quick_scan"), Width = 148, Height = 30, Primary = true, Margin = new Padding(0, 0, 8, 0) };
-            _btnFull = new PulseButton { Text = Loc.T("btn.deep_scan"), Width = 148, Height = 30, Margin = new Padding(0, 0, 8, 0) };
-            _btnPause = new PulseButton { Text = Loc.T("btn.pause"), Width = 74, Height = 30, Enabled = false, Margin = new Padding(0, 0, 8, 0) };
-            _btnStop = new PulseButton { Text = Loc.T("btn.stop"), Width = 72, Height = 30, Danger = true, Enabled = false, Margin = new Padding(0) };
+            _btnQuick = new PulseButton { Text = Loc.T("btn.quick_scan"), Width = 128, Height = 30, Primary = true, Margin = new Padding(0, 0, 6, 0) };
+            _btnFull = new PulseButton { Text = Loc.T("btn.deep_scan"), Width = 122, Height = 30, Margin = new Padding(0, 0, 6, 0) };
+            _btnRepair = new PulseButton { Text = Loc.T("btn.repair_weak"), Width = 132, Height = 30, WarningAccent = true, Margin = new Padding(0, 0, 6, 0) };
+            _btnReinit = new PulseButton { Text = Loc.T("btn.reinit_surf"), Width = 140, Height = 30, Danger = true, Margin = new Padding(0, 0, 10, 0) };
+            _btnPause = new PulseButton { Text = Loc.T("btn.pause"), Width = 68, Height = 30, Enabled = false, Margin = new Padding(0, 0, 6, 0) };
+            _btnStop = new PulseButton { Text = Loc.T("btn.stop"), Width = 66, Height = 30, Danger = true, Enabled = false, Margin = new Padding(0) };
 
-            _btnQuick.Click += delegate { StartScan(false); };
-            _btnFull.Click += delegate { StartScan(true); };
+            _btnQuick.Click += delegate { StartScan(SurfaceTestMode.QuickRead); };
+            _btnFull.Click += delegate { StartScan(SurfaceTestMode.DeepRead); };
+            _btnRepair.Click += delegate { ConfirmAndStartWrite(SurfaceTestMode.RepairWeakSectors); };
+            _btnReinit.Click += delegate { ConfirmAndStartWrite(SurfaceTestMode.ReinitialiseSurface); };
             _btnPause.Click += delegate { _tester.TogglePause(); _btnPause.Text = _tester.IsPaused ? Loc.T("btn.resume") : Loc.T("btn.pause"); };
             _btnStop.Click += delegate { _tester.Stop(); };
 
-            btnRow.Controls.AddRange(new Control[] { _btnQuick, _btnFull, _btnPause, _btnStop });
+            btnRow.Controls.AddRange(new Control[] { _btnQuick, _btnFull, _btnRepair, _btnReinit, _btnPause, _btnStop });
 
             _lblScanStatus = new Label
             {
@@ -268,6 +275,8 @@ namespace DiskPulse.UI.Panels
         {
             _btnQuick.Text = Loc.T("btn.quick_scan");
             _btnFull.Text = Loc.T("btn.deep_scan");
+            _btnRepair.Text = Loc.T("btn.repair_weak");
+            _btnReinit.Text = Loc.T("btn.reinit_surf");
             _btnPause.Text = _tester.IsPaused ? Loc.T("btn.resume") : Loc.T("btn.pause");
             _btnStop.Text = Loc.T("btn.stop");
             _lblStHeader.Text = Loc.T("surf.st_title");
@@ -303,13 +312,38 @@ namespace DiskPulse.UI.Panels
             }
         }
 
-        private void StartScan(bool full)
+        private void ConfirmAndStartWrite(SurfaceTestMode mode)
         {
             if (_disk == null || _tester.IsRunning) return;
-            _map.Reset(full ? 1000 : 400, _disk.SizeBytes);
+
+            if (SurfaceTester.IsSystemOrBootDisk(_disk))
+            {
+                _lblScanStatus.ForeColor = Theme.Critical;
+                _lblScanStatus.Text = Loc.T("surf.sys_blocked");
+                using (var dlg = new SurfaceWriteConfirmDialog(_disk, mode, true))
+                {
+                    dlg.ShowDialog(FindForm());
+                }
+                return;
+            }
+
+            using (var dlg = new SurfaceWriteConfirmDialog(_disk, mode, false))
+            {
+                if (dlg.ShowDialog(FindForm()) == DialogResult.OK)
+                {
+                    StartScan(mode);
+                }
+            }
+        }
+
+        private void StartScan(SurfaceTestMode mode)
+        {
+            if (_disk == null || _tester.IsRunning) return;
+            int blocks = mode == SurfaceTestMode.QuickRead ? 400 : 1000;
+            _map.Reset(blocks, _disk.SizeBytes);
             SetScanningUi(true);
 
-            _tester.StartSurfaceReadScan(_disk, full, delegate(SurfaceScanProgress p)
+            _tester.StartSurfaceTest(_disk, mode, delegate(SurfaceScanProgress p)
             {
                 if (IsDisposed || !IsHandleCreated) return;
                 try
@@ -318,14 +352,19 @@ namespace DiskPulse.UI.Panels
                     {
                         if (!p.Finished)
                         {
-                            _map.SetBlock(p.BlockIndex, p.State, p.LatencyMs, p.OffsetBytes);
+                            if (p.State != SurfaceBlockState.Pending)
+                                _map.SetBlock(p.BlockIndex, p.State, p.LatencyMs, p.OffsetBytes);
                             _lblScanStatus.Text = p.StatusMessage;
                         }
                         else
                         {
                             _lblScanStatus.Text = p.StatusMessage;
-                            _lblScanStatus.ForeColor = p.BadCount > 0 ? Theme.Critical : (p.SlowCount > 0 ? Theme.Warning : Theme.PulseGreen);
+                            _lblScanStatus.ForeColor = p.BadCount > 0 ? Theme.Critical
+                                : (p.RepairedCount > 0 ? Theme.PulsePurple
+                                : (p.SlowCount > 0 ? Theme.Warning : Theme.PulseGreen));
                             SetScanningUi(false);
+                            if (p.IsWriteMode && SurfaceWriteFinished != null)
+                                SurfaceWriteFinished(this, EventArgs.Empty);
                         }
                     });
                 }
@@ -337,6 +376,8 @@ namespace DiskPulse.UI.Panels
         {
             _btnQuick.Enabled = !running;
             _btnFull.Enabled = !running;
+            _btnRepair.Enabled = !running;
+            _btnReinit.Enabled = !running;
             _btnPause.Enabled = running;
             _btnStop.Enabled = running;
             if (!running) _btnPause.Text = Loc.T("btn.pause");
@@ -540,6 +581,217 @@ namespace DiskPulse.UI.Panels
             });
             t.IsBackground = true;
             t.Start();
+        }
+    }
+
+    // ==================== DARK SAFETY CONFIRMATION DIALOG FOR WRITE SURFACE OPERATIONS ====================
+    internal class SurfaceWriteConfirmDialog : Form
+    {
+        private readonly string _requiredWord;
+        private TextBox _txtConfirm;
+        private PulseButton _btnProceed;
+
+        public SurfaceWriteConfirmDialog(DiskInfo disk, SurfaceTestMode mode, bool isSystemBlocked)
+        {
+            bool isDestructive = (mode == SurfaceTestMode.ReinitialiseSurface);
+            bool isSsd = (disk != null && (disk.Kind == DriveKind.SataSsd || disk.Kind == DriveKind.NvmeSsd));
+            _requiredWord = isDestructive ? "ERASE" : "REPAIR";
+
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterParent;
+            ShowInTaskbar = false;
+            BackColor = Theme.BgWorkspace;
+            ForeColor = Theme.TextPrimary;
+            Width = 520;
+            Height = isSystemBlocked ? 255 : (isSsd ? 430 : 372);
+            DoubleBuffered = true;
+
+            Color accent = (isSystemBlocked || isDestructive) ? Theme.Critical : Theme.Warning;
+            Color accentBg = (isSystemBlocked || isDestructive) ? Theme.CriticalBg : Theme.WarningBg;
+
+            Paint += delegate(object s, PaintEventArgs e)
+            {
+                using (var pen = new Pen(accent, 1.5f))
+                    e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+            };
+
+            HandleCreated += delegate
+            {
+                NativeInterop.ApplyModernDarkChrome(Handle, Theme.DwmBorderBgr);
+            };
+
+            // Top drag header
+            var header = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = Theme.BgRail, Padding = new Padding(18, 0, 14, 0) };
+            header.MouseDown += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) NativeInterop.DragWindow(Handle);
+            };
+
+            string titleText = isSystemBlocked
+                ? (Loc.IsId ? "Operasi Diblokir — Disk Sistem Windows" : "Operation Blocked — Active OS System Disk")
+                : (isDestructive
+                    ? (Loc.IsId ? "Konfirmasi Reinitialise Disk Surface (Hapus Total)" : "Confirm Reinitialise Disk Surface (Destructive)")
+                    : (Loc.IsId ? "Konfirmasi Repair Weak Sectors (Mode Tulis)" : "Confirm Weak Sector Repair (Write Mode)"));
+
+            var lblTitle = new Label
+            {
+                Text = titleText, UseMnemonic = false, Dock = DockStyle.Fill,
+                Font = Theme.FontCardTitle, ForeColor = accent, BackColor = Theme.BgRail,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+            lblTitle.MouseDown += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) NativeInterop.DragWindow(Handle);
+            };
+            header.Controls.Add(lblTitle);
+
+            var body = new Panel { Dock = DockStyle.Fill, BackColor = Theme.BgWorkspace, Padding = new Padding(20, 14, 20, 14) };
+
+            // Target drive info box
+            var targetCard = new RoundedCard { Dock = DockStyle.Top, Height = 58, Padding = new Padding(12, 8, 12, 8), FillColor = Theme.BgCard, BorderColor = Theme.Border };
+            string targetLine1 = disk != null
+                ? string.Format("Disk #{0}  ·  {1}  [{2}]", disk.DiskNumber, disk.Model, disk.KindBadge)
+                : "Unknown Disk";
+            string targetLine2 = disk != null
+                ? string.Format("Volumes: {0}  ·  Size: {1}  ·  S/N: {2}",
+                    disk.DriveLettersShort, disk.FormattedSize, string.IsNullOrEmpty(disk.SerialNumber) ? "N/A" : disk.SerialNumber)
+                : "";
+            var lblT1 = new Label { Text = targetLine1, UseMnemonic = false, Dock = DockStyle.Top, Height = 20, Font = Theme.FontBodyBold, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
+            var lblT2 = new Label { Text = targetLine2, UseMnemonic = false, Dock = DockStyle.Fill, Font = Theme.FontMono, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
+            targetCard.Controls.Add(lblT2);
+            targetCard.Controls.Add(lblT1);
+
+            var spA = new Panel { Dock = DockStyle.Top, Height = 10, BackColor = Theme.BgWorkspace };
+
+            // Main warning description
+            string warnBody;
+            if (isSystemBlocked)
+            {
+                warnBody = Loc.IsId
+                    ? "Disk ini berisi sistem operasi Windows yang sedang berjalan. Windows tidak mengizinkan raw disk write pada drive sistem untuk mencegah kerusakan OS.\n\nGunakan Quick/Deep Surface Scan (read-only) untuk drive ini, atau pindahkan drive sebagai disk sekunder."
+                    : "This disk hosts the active Windows operating system. Raw surface writes are strictly blocked on the OS boot drive to prevent system corruption.\n\nUse Quick/Deep Surface Scan (read-only) here, or attach the drive as a secondary disk.";
+            }
+            else if (isDestructive)
+            {
+                warnBody = Loc.IsId
+                    ? "PERINGATAN DESTRUKTIF: Reinitialise Disk Surface akan MENULIS NOL (0x00) ke seluruh permukaan fisik disk lalu memverifikasi ulang untuk memaksa firmware HDD melakukan remap weak/pending sector (0xC5).\n\nSEMUA PARTISI & DATA DI DISK INI AKAN TERHAPUS PERMANEN! Volume akan di-dismount selama proses berlangsung."
+                    : "DESTRUCTIVE WARNING: Reinitialise Disk Surface writes zeros (0x00) across the entire physical LBA range and verifies every sector to force HDD firmware to remap weak/pending sectors (0xC5).\n\nALL PARTITIONS AND DATA ON THIS DISK WILL BE PERMANENTLY ERASED! Volumes will be locked & dismounted during execution.";
+            }
+            else
+            {
+                warnBody = Loc.IsId
+                    ? "Repair Weak Sectors memindai seluruh disk dan menulis ulang (rewrite + verify) hanya pada sektor yang lambat (>180 ms) atau error agar firmware HDD memicu remap weak sector.\n\nMeski dirancang mempertahankan data sehat, TETAP WAJIB BACKUP DATA PENTING sebelum memulai (mati lampu mendadak dapat merusak data). Volume akan dikunci sementara."
+                    : "Repair Weak Sectors scans the full surface and rewrites + verifies only slow (>180 ms) or unreadable sectors to trigger HDD firmware remapping.\n\nAlthough healthy data is untouched, ALWAYS BACK UP IMPORTANT DATA first (power loss mid-write can cause data loss). Volumes will be temporarily locked.";
+            }
+
+            var warnCard = new RoundedCard { Dock = DockStyle.Top, Height = isSystemBlocked ? 92 : 112, Padding = new Padding(12, 10, 12, 10), FillColor = accentBg, BorderColor = accent };
+            var lblWarn = new Label
+            {
+                Text = warnBody, UseMnemonic = false, Dock = DockStyle.Fill,
+                Font = Theme.FontSmall, ForeColor = Theme.TextPrimary, BackColor = accentBg
+            };
+            warnCard.Controls.Add(lblWarn);
+
+            // Optional SSD warning banner
+            RoundedCard ssdCard = null;
+            Panel spSsd = null;
+            if (!isSystemBlocked && isSsd)
+            {
+                spSsd = new Panel { Dock = DockStyle.Top, Height = 8, BackColor = Theme.BgWorkspace };
+                ssdCard = new RoundedCard { Dock = DockStyle.Top, Height = 50, Padding = new Padding(12, 8, 12, 8), FillColor = Theme.WarningBg, BorderColor = Theme.Warning };
+                var lblSsd = new Label
+                {
+                    Text = Loc.IsId
+                        ? "Catatan SSD: Fitur remap sektor ini ditujukan untuk HDD mekanik. Menulis penuh ke SSD akan mengurangi umur tulis (TBW) NAND flash."
+                        : "SSD Notice: Sector remapping is intended for mechanical HDDs. Full-surface writes on an SSD consume NAND flash endurance (TBW).",
+                    UseMnemonic = false, Dock = DockStyle.Fill, Font = Theme.FontTiny, ForeColor = Theme.Warning, BackColor = Theme.WarningBg
+                };
+                ssdCard.Controls.Add(lblSsd);
+            }
+
+            // Confirmation input area (when not blocked)
+            Panel confirmPanel = null;
+            Panel spB = null;
+            if (!isSystemBlocked)
+            {
+                spB = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+                confirmPanel = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = Theme.BgWorkspace };
+
+                var lblPrompt = new Label
+                {
+                    Text = Loc.IsId
+                        ? string.Format("Ketik \"{0}\" untuk mengaktifkan tombol konfirmasi:", _requiredWord)
+                        : string.Format("Type \"{0}\" below to unlock the start button:", _requiredWord),
+                    UseMnemonic = false, Dock = DockStyle.Top, Height = 20, Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgWorkspace
+                };
+
+                var inputBoxHost = new RoundedCard { Dock = DockStyle.Bottom, Height = 30, Padding = new Padding(10, 5, 10, 4), FillColor = Theme.BgWell, BorderColor = Theme.BorderBright };
+                _txtConfirm = new TextBox
+                {
+                    Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
+                    BackColor = Theme.BgWell, ForeColor = Theme.TextPrimary,
+                    Font = Theme.FontMonoBold, CharacterCasing = CharacterCasing.Upper
+                };
+                _txtConfirm.TextChanged += delegate
+                {
+                    if (_btnProceed != null)
+                        _btnProceed.Enabled = string.Equals(_txtConfirm.Text.Trim(), _requiredWord, StringComparison.OrdinalIgnoreCase);
+                };
+                inputBoxHost.Controls.Add(_txtConfirm);
+
+                confirmPanel.Controls.Add(inputBoxHost);
+                confirmPanel.Controls.Add(lblPrompt);
+            }
+
+            // Footer buttons
+            var footer = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false, BackColor = Theme.BgWorkspace, Padding = new Padding(0, 6, 0, 0)
+            };
+
+            if (!isSystemBlocked)
+            {
+                _btnProceed = new PulseButton
+                {
+                    Text = isDestructive
+                        ? (Loc.IsId ? "Mulai Reinitialise (Hapus)" : "Start Reinitialise (Erase)")
+                        : (Loc.IsId ? "Mulai Repair Weak" : "Start Weak Sector Repair"),
+                    Width = 186, Height = 32,
+                    Danger = isDestructive,
+                    WarningAccent = !isDestructive,
+                    Enabled = false,
+                    Margin = new Padding(8, 0, 0, 0)
+                };
+                _btnProceed.Click += delegate { DialogResult = DialogResult.OK; Close(); };
+                footer.Controls.Add(_btnProceed);
+            }
+
+            var btnCancel = new PulseButton
+            {
+                Text = isSystemBlocked ? (Loc.IsId ? "Mengerti" : "Understood") : (Loc.IsId ? "Batal" : "Cancel"),
+                Width = 104, Height = 32,
+                Primary = isSystemBlocked,
+                Margin = new Padding(0)
+            };
+            btnCancel.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
+            footer.Controls.Add(btnCancel);
+
+            body.Controls.Add(footer);
+            if (confirmPanel != null) { body.Controls.Add(confirmPanel); body.Controls.Add(spB); }
+            if (ssdCard != null) { body.Controls.Add(ssdCard); body.Controls.Add(spSsd); }
+            body.Controls.Add(warnCard);
+            body.Controls.Add(spA);
+            body.Controls.Add(targetCard);
+
+            Controls.Add(body);
+            Controls.Add(header);
+
+            KeyPreview = true;
+            KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); }
+            };
         }
     }
 }

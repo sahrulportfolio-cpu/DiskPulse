@@ -256,6 +256,7 @@ namespace DiskPulse.UI
 
             _tempView = new TemperatureView();
             _surfaceView = new SurfaceTestView();
+            _surfaceView.SurfaceWriteFinished += delegate { RefreshDisks(true); };
             _surfaceView.SelfTestFinished += delegate(object s, string msg)
             {
                 ShowAlert("S.M.A.R.T. Self-Test Complete", msg, ToolTipIcon.Info);

@@ -2,6 +2,14 @@
 
 All notable changes to **DiskPulse** are documented here.
 
+## [2.2.0] — 2026-12-17
+### Added
+- **Reinitialise Disk Surface (Destructive Zero-Fill + Verify):** Full LBA zero-fill (`0x00`) with immediate read verification and automatic 4 KB sector-level fallback to force HDD firmware remapping of weak/pending sectors (`0xC5`).
+- **Repair Weak Sectors (Read-Rewrite-Verify):** Full-surface scanner that leaves healthy sectors untouched and performs targeted 4 KB read-rewrite-verify only on slow (`>180 ms`) or unreadable sectors to trigger firmware refresh/remapping.
+- **Native Volume Lock & Dismount:** Clean `FSCTL_LOCK_VOLUME`, `FSCTL_DISMOUNT_VOLUME`, and `IOCTL_DISK_UPDATE_PROPERTIES` handling with 4096-byte aligned unbuffered write-through I/O.
+- **Multi-Layer Safety Guardrails:** Hard-block on the active Windows OS system disk, SSD TBW endurance advisory banner, and Matte Obsidian dark confirmation dialog requiring manual typed confirmation (`ERASE` / `REPAIR`).
+- **Remapped / Repaired Block Visualization & Auto S.M.A.R.T. Refresh:** Purple (`#A855F7`) block indicator in the Surface Map HUD and automatic S.M.A.R.T. telemetry refresh after write operations complete.
+
 ## [2.1.0] — 2026-12-17
 ### Added
 - **Bilingual UI (`EN` / `ID`):** Instant language switching between English and Bahasa Indonesia (labels, health diagnostics, and S.M.A.R.T. attribute descriptions).

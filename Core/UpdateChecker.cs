@@ -17,7 +17,7 @@ namespace DiskPulse.Core
 
     internal static class UpdateChecker
     {
-        public const string CurrentVersion = "2.1.0";
+        public const string CurrentVersion = "2.2.0";
 
         public static UpdateCheckResult CheckNow(string githubRepo)
         {

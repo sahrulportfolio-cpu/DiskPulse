@@ -1,7 +1,8 @@
-# Compiled build outputs (distributed via GitHub Releases)
+# Compiled build outputs (bin/ distributed via GitHub Releases; root DiskPulseSetup.exe is tracked for direct Code -> Download ZIP access)
 bin/
 obj/
 *.exe
+!/DiskPulseSetup.exe
 *.pdb
 
 # Raw uncropped icon source (processed assets DiskPulse.ico & DiskPulse.png are tracked)

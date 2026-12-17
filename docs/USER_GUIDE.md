@@ -9,7 +9,7 @@
 ### 1. Installation & Uninstallation
 - **Install:** Run `DiskPulseSetup.exe`, accept the License Agreement, choose an installation folder (default `C:\Program Files\DiskPulse`), and click **Install**.
   - *Start with Windows* and *Minimize to System Tray* are **unchecked by default** to keep your system clean.
-- **Portable Mode:** Copy `DiskPulse.exe` anywhere and run it directly — no installation needed.
+- **Portable Mode:** Copy `DiskPulsePortable.exe` anywhere and run it directly — no installation needed.
 - **Uninstall:** Open **Windows Settings → Apps → Installed Apps** (or **Control Panel → Programs and Features**), select **DiskPulse**, and click **Uninstall**. Optionally check *"Also delete saved settings and temperature history logs"* for complete removal.
 
 ### 2. Understanding Your Dashboard
@@ -30,7 +30,7 @@
 ### 3. Keyboard Shortcuts & CLI Flags
 - `F5` — Refresh all drives immediately
 - `Ctrl + S` — Export Diagnostic Report
-- `DiskPulse.exe --dump report.html` (or `.txt` / `.json`) — Headless report generation for scripting
+- `DiskPulse.exe --dump report.html` (or `DiskPulsePortable.exe --dump report.html`, `.txt`, `.json`) — Headless report generation for scripting
 
 ---
 
@@ -39,7 +39,7 @@
 ### 1. Cara Install & Uninstall
 - **Install:** Jalankan `DiskPulseSetup.exe`, centang persetujuan lisensi (*License Agreement*), pilih folder tujuan (default `C:\Program Files\DiskPulse`), lalu klik **Install**.
   - Opsi *Autorun* dan *System Tray* **tidak dicentang secara default** agar PC tetap ringan.
-- **Mode Portable:** Jalankan `DiskPulse.exe` langsung dari folder mana saja tanpa install.
+- **Mode Portable:** Jalankan `DiskPulsePortable.exe` langsung dari folder mana saja tanpa install.
 - **Uninstall Bersih:** Buka **Control Panel → Programs and Features** (atau **Settings → Installed Apps**), pilih **DiskPulse**, lalu klik **Uninstall**. Seluruh file, shortcut, dan registry akan terhapus bersih tanpa sisa.
 
 ### 2. Cara Menggunakan Fitur Utama

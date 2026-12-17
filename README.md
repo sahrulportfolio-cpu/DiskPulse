@@ -10,11 +10,25 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-10E88A?style=flat-square&logo=windows&logoColor=101012&labelColor=1C1C20" alt="Windows 10/11 x64" />
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-10E88A?style=flat-square&logo=windows&logoColor=10E88A&labelColor=1C1C20" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/Version-2.1.0-06D6D6?style=flat-square&labelColor=1C1C20" alt="Version 2.1.0" />
   <img src="https://img.shields.io/badge/Binary-~676%20KB-10E88A?style=flat-square&labelColor=1C1C20" alt="676 KB Binary" />
   <img src="https://img.shields.io/badge/RAM-~15%20MB-06D6D6?style=flat-square&labelColor=1C1C20" alt="15 MB RAM" />
   <img src="https://img.shields.io/badge/License-MIT%20Freeware-F0F1F4?style=flat-square&labelColor=1C1C20" alt="MIT License" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest/download/DiskPulseSetup.exe">
+    <img src="https://img.shields.io/badge/Download_Installer-DiskPulseSetup.exe_(v2.1.0)-10E88A?style=for-the-badge&logo=windows&logoColor=10E88A&labelColor=1C1C20" alt="Download DiskPulseSetup.exe (Windows Installer)" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest/download/DiskPulsePortable.exe">
+    <img src="https://img.shields.io/badge/Download_Portable-DiskPulsePortable.exe-06D6D6?style=for-the-badge&labelColor=1C1C20" alt="Download DiskPulsePortable.exe (No Install)" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Recommended: <b>DiskPulseSetup.exe</b> (Windows Installer + Clean Uninstaller) · Or grab <code>DiskPulseSetup.exe</code> directly from <b>Code → Download ZIP</b> · <a href="https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest">All Releases & SHA-256</a></sub>
 </p>
 
 ---
@@ -74,13 +88,13 @@
 
 ## Download & Installation
 
-Download the latest release from the **[GitHub Releases](https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest)** page:
+Click the download buttons above, grab the files from **[GitHub Releases](https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest)**, or run **`DiskPulseSetup.exe`** directly from **`Code → Download ZIP`**:
 
-1. **Standard Windows Installer (Recommended):** Run **`DiskPulseSetup.exe`**
+1. **Standard Windows Installer (Recommended):** Download & run **[`DiskPulseSetup.exe`](https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest/download/DiskPulseSetup.exe)**
    - Guided dark-mode Setup Wizard with License Agreement (EULA), custom destination folder (`C:\Program Files\DiskPulse`), optional Desktop/Start Menu shortcuts, and full registration in **Windows Settings → Installed Apps** & **Control Panel → Programs and Features**.
    - Autorun and System Tray monitor remain **unchecked by default**.
    - Includes a clean **`Uninstall.exe`** that removes all binaries, shortcuts, and registry entries without residue.
-2. **Portable Edition:** Run **`DiskPulse.exe`** directly from any folder or USB stick — no installation required.
+2. **Portable Edition (No Install):** Download & run **[`DiskPulsePortable.exe`](https://github.com/sahrulportfolio-cpu/DiskPulse/releases/latest/download/DiskPulsePortable.exe)** directly from any folder or USB stick — no installation required.
 3. **Verify Integrity (Optional):** Compare SHA-256 hashes against `SHA256SUMS.txt` attached to each release:
    ```powershell
    Get-FileHash .\DiskPulseSetup.exe -Algorithm SHA256
@@ -100,9 +114,9 @@ cd DiskPulse
 .\build.ps1
 ```
 
-Build outputs are placed in `bin/`:
-- `bin\DiskPulse.exe` — standalone portable application
+Build outputs are placed in `bin/` (and `DiskPulseSetup.exe` is also synced to the repository root):
 - `bin\DiskPulseSetup.exe` — self-contained installer & uninstaller
+- `bin\DiskPulsePortable.exe` — standalone portable application
 - `bin\SHA256SUMS.txt` — SHA-256 checksums
 
 *(Optional)* For local Authenticode self-signing on your own workstation:

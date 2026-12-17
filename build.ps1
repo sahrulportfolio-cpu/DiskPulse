@@ -1,8 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Join-Path $root 'bin'
+$objDir = Join-Path $root 'obj'
 $assetsDir = Join-Path $root 'assets'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+New-Item -ItemType Directory -Path $objDir -Force | Out-Null
 
 $icoPath = Join-Path $assetsDir 'DiskPulse.ico'
 $pngPath = Join-Path $assetsDir 'DiskPulse.png'
@@ -15,8 +17,11 @@ if (-not (Test-Path $icoPath) -or -not (Test-Path $pngPath)) {
 
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
-# 1. Compile DiskPulse.exe
-$appOut = Join-Path $outDir 'DiskPulse.exe'
+# 1. Compile DiskPulse.exe (for embedding in Setup) and copy as bin\DiskPulsePortable.exe
+$appObjOut = Join-Path $objDir 'DiskPulse.exe'
+$portableOut = Join-Path $outDir 'DiskPulsePortable.exe'
+$legacyAppOut = Join-Path $outDir 'DiskPulse.exe'
+if (Test-Path $legacyAppOut) { Remove-Item $legacyAppOut -Force }
 $appSources = @(
     (Join-Path $root 'Properties\AssemblyInfo.cs'),
     (Join-Path $root 'Program.cs'),
@@ -48,7 +53,7 @@ $appArgs = @(
     '/target:winexe',
     '/platform:x64',
     '/optimize+',
-    "/out:$appOut",
+    "/out:$appObjOut",
     "/win32manifest:$manifest",
     "/win32icon:$icoPath",
     "/resource:$pngPath,DiskPulse.png",
@@ -63,11 +68,13 @@ $appArgs = @(
 
 & $csc @appArgs
 if ($LASTEXITCODE -ne 0) { throw "DiskPulse.exe compilation failed (exit $LASTEXITCODE)" }
-$appInfo = Get-Item $appOut
-Write-Output ("APP BUILD OK   : {0} ({1:0.0} KB)" -f $appInfo.FullName, ($appInfo.Length / 1KB))
+Copy-Item -Path $appObjOut -Destination $portableOut -Force
+$appInfo = Get-Item $portableOut
+Write-Output ("PORTABLE OK    : {0} ({1:0.0} KB)" -f $appInfo.FullName, ($appInfo.Length / 1KB))
 
-# 2. Compile DiskPulseSetup.exe
+# 2. Compile DiskPulseSetup.exe (and sync root copy for direct Code -> Download ZIP users)
 $setupOut = Join-Path $outDir 'DiskPulseSetup.exe'
+$rootSetupOut = Join-Path $root 'DiskPulseSetup.exe'
 $setupArgs = @(
     '/nologo',
     '/target:winexe',
@@ -76,7 +83,7 @@ $setupArgs = @(
     "/out:$setupOut",
     "/win32manifest:$manifest",
     "/win32icon:$icoPath",
-    "/resource:$appOut,DiskPulse.exe",
+    "/resource:$appObjOut,DiskPulse.exe",
     "/resource:$pngPath,DiskPulse.png",
     "/resource:$icoPath,DiskPulse.ico",
     "/resource:$licPath,LICENSE.txt",
@@ -90,16 +97,18 @@ $setupArgs = @(
 
 & $csc @setupArgs
 if ($LASTEXITCODE -ne 0) { throw "DiskPulseSetup.exe compilation failed (exit $LASTEXITCODE)" }
+Copy-Item -Path $setupOut -Destination $rootSetupOut -Force
 $setupInfo = Get-Item $setupOut
 Write-Output ("SETUP BUILD OK : {0} ({1:0.0} KB)" -f $setupInfo.FullName, ($setupInfo.Length / 1KB))
+Write-Output ("ROOT SETUP OK  : {0}" -f $rootSetupOut)
 
 # 3. Generate SHA-256 checksums for release integrity verification
-$h1 = (Get-FileHash $appOut -Algorithm SHA256).Hash
-$h2 = (Get-FileHash $setupOut -Algorithm SHA256).Hash
+$hSetup = (Get-FileHash $setupOut -Algorithm SHA256).Hash
+$hPortable = (Get-FileHash $portableOut -Algorithm SHA256).Hash
 $sumsPath = Join-Path $outDir 'SHA256SUMS.txt'
 @(
     "# DiskPulse v2.1.0 SHA-256 Checksums"
-    "$h1  DiskPulse.exe"
-    "$h2  DiskPulseSetup.exe"
+    "$hSetup  DiskPulseSetup.exe"
+    "$hPortable  DiskPulsePortable.exe"
 ) | Set-Content -Path $sumsPath -Encoding UTF8
 Write-Output ("CHECKSUMS OK   : {0}" -f $sumsPath)

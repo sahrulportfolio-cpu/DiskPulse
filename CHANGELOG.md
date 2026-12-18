@@ -2,6 +2,14 @@
 
 All notable changes to **DiskPulse** are documented here.
 
+## [2.3.0] — 2026-12-18
+### Added
+- **Instant Dark / Light Mode Theme Switcher:** Added a quick Sun/Moon toggle button in the top header bar and a **Color Theme** selector (`Dark (Obsidian)` / `Light (Alabaster)`) in *Settings*, persisted in `settings.ini` with live DWM window chrome and scrollbar theme updates.
+- **Embedded Plus Jakarta Sans Typography:** Embedded **Plus Jakarta Sans** (`Medium`, `SemiBold`, `Bold`) directly into `DiskPulse.exe` via `AddFontMemResourceEx` + `PrivateFontCollection` (zero system font installation required) and enlarged UI typography by `+2px` for sharper readability.
+
+### Fixed
+- **High-DPI Display Scaling Overlap (125%–200%):** Fixed clipped text and overlapping progress bars on Windows laptops using 125%–200% display scaling (`PerMonitorV2`). Locked font pixel metrics and all custom-painted layouts/controls to a unified DPI scale factor (`Theme.Scale`) with dynamic text-width measurement in `PulseGaugeBar` and screen working-area window clamping.
+
 ## [2.2.0] — 2026-12-17
 ### Added
 - **Reinitialise Disk Surface (Destructive Zero-Fill + Verify):** Full LBA zero-fill (`0x00`) with immediate read verification and automatic 4 KB sector-level fallback to force HDD firmware remapping of weak/pending sectors (`0xC5`).

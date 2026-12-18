@@ -20,12 +20,21 @@ namespace DiskPulse
             Application.SetCompatibleTextRenderingDefault(false);
 
             bool startMinimized = false;
+            bool forceLight = false;
             if (args != null)
             {
-                foreach (string a in args)
+                for (int i = 0; i < args.Length; i++)
                 {
-                    if (string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(args[i], "--minimized", StringComparison.OrdinalIgnoreCase))
                         startMinimized = true;
+                    else if (string.Equals(args[i], "--light", StringComparison.OrdinalIgnoreCase))
+                        forceLight = true;
+                    else if (string.Equals(args[i], "--scale", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                    {
+                        float sc;
+                        if (float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out sc))
+                            Theme.OverrideScaleForTesting(sc);
+                    }
                 }
             }
 
@@ -46,6 +55,7 @@ namespace DiskPulse
                 Directory.CreateDirectory(outDir);
                 using (var form = new MainForm(false))
                 {
+                    if (forceLight) form.SetThemeForCapture(true);
                     form.Shown += delegate
                     {
                         Application.DoEvents();

@@ -18,6 +18,7 @@ namespace DiskPulse.Core
         private const string RunValueName = "DiskPulse";
 
         public string Language { get; set; } // "en" or "id"
+        public string ThemeMode { get; set; } // "dark" or "light"
         public string UpdateRepo { get; set; } // Optional GitHub "owner/repo" for Check for Updates
         public bool StartWithWindows { get; set; }
         public bool MinimizeToTray { get; set; }
@@ -34,6 +35,7 @@ namespace DiskPulse.Core
         public AppConfig()
         {
             Language = "en";
+            ThemeMode = "dark";
             UpdateRepo = "sahrulportfolio-cpu/DiskPulse";
             StartWithWindows = false;
             MinimizeToTray = false;
@@ -83,6 +85,7 @@ namespace DiskPulse.Core
                     string val = line.Substring(eq + 1).Trim();
 
                     if (key == "Language") cfg.Language = (val == "id") ? "id" : "en";
+                    else if (key == "Theme") cfg.ThemeMode = string.Equals(val, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
                     else if (key == "UpdateRepo") cfg.UpdateRepo = val;
                     else if (key == "StartWithWindows") cfg.StartWithWindows = ParseBool(val, false);
                     else if (key == "MinimizeToTray") cfg.MinimizeToTray = ParseBool(val, false);
@@ -124,6 +127,7 @@ namespace DiskPulse.Core
                 var sb = new StringBuilder();
                 sb.AppendLine("# DiskPulse Configuration");
                 sb.AppendLine("Language=" + Language);
+                sb.AppendLine("Theme=" + (string.Equals(ThemeMode, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark"));
                 if (!string.IsNullOrEmpty(UpdateRepo)) sb.AppendLine("UpdateRepo=" + UpdateRepo);
                 sb.AppendLine("StartWithWindows=" + (StartWithWindows ? "1" : "0"));
                 sb.AppendLine("MinimizeToTray=" + (MinimizeToTray ? "1" : "0"));

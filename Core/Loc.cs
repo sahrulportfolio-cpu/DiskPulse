@@ -84,7 +84,11 @@ namespace DiskPulse.Core
             { "perf.queue",        new[] { "Queue Depth", "Antrean I/O" } },
 
             // Settings
-            { "set.behavior",      new[] { "General, Language & Startup (Autorun Off by Default)", "Umum, Bahasa & Startup (Autorun Mati Secara Default)" } },
+            { "set.behavior",      new[] { "General, Appearance & Startup (Autorun Off by Default)", "Umum, Tampilan & Startup (Autorun Mati Secara Default)" } },
+            { "set.theme",         new[] { "Color Theme", "Tema Warna" } },
+            { "set.theme_desc",    new[] { "Switch instantly between Dark Mode (Obsidian) and Light Mode", "Ganti tampilan seketika antara Dark Mode dan Light Mode" } },
+            { "set.theme_dark",    new[] { "Dark (Obsidian)", "Gelap (Obsidian)" } },
+            { "set.theme_light",   new[] { "Light (Alabaster)", "Terang (Alabaster)" } },
             { "set.lang",          new[] { "Interface Language", "Bahasa Tampilan" } },
             { "set.lang_desc",     new[] { "Switch UI labels, diagnosis, and S.M.A.R.T. explanations", "Ubah bahasa menu, analisa kesehatan, dan penjelasan S.M.A.R.T." } },
             { "set.autorun",       new[] { "Start with Windows (Autorun)", "Jalankan Saat Windows Menyala (Autorun)" } },

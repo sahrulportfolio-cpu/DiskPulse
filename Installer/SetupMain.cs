@@ -65,12 +65,17 @@ namespace DiskPulseSetup
         public static readonly Color PulseCyan = Color.FromArgb(6, 214, 214);
         public static readonly Color Critical = Color.FromArgb(244, 63, 94);
 
-        public static readonly Font FontHero = new Font("Segoe UI Semibold", 15f, FontStyle.Regular);
-        public static readonly Font FontTitle = new Font("Segoe UI Semibold", 11.5f, FontStyle.Regular);
-        public static readonly Font FontBody = new Font("Segoe UI", 9.25f, FontStyle.Regular);
-        public static readonly Font FontSmall = new Font("Segoe UI", 8.5f, FontStyle.Regular);
-        public static readonly Font FontSmallBold = new Font("Segoe UI Semibold", 8.5f, FontStyle.Regular);
-        public static readonly Font FontMono = new Font("Consolas", 8.5f, FontStyle.Regular);
+        private static Font PxFont(string family, float pt, FontStyle style)
+        {
+            return new Font(family, pt * (96.0f / 72.0f), style, GraphicsUnit.Pixel);
+        }
+
+        public static readonly Font FontHero = PxFont("Segoe UI Semibold", 15f, FontStyle.Regular);
+        public static readonly Font FontTitle = PxFont("Segoe UI Semibold", 11.5f, FontStyle.Regular);
+        public static readonly Font FontBody = PxFont("Segoe UI", 9.25f, FontStyle.Regular);
+        public static readonly Font FontSmall = PxFont("Segoe UI", 8.5f, FontStyle.Regular);
+        public static readonly Font FontSmallBold = PxFont("Segoe UI Semibold", 8.5f, FontStyle.Regular);
+        public static readonly Font FontMono = PxFont("Consolas", 8.5f, FontStyle.Regular);
 
         public static GraphicsPath Rounded(Rectangle r, int rad)
         {
@@ -227,9 +232,10 @@ namespace DiskPulseSetup
         public SetupWizardForm()
         {
             _logo = SetupTheme.LoadLogo();
-            Text = "DiskPulse v2.2 Setup";
+            Text = "DiskPulse v2.3 Setup";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.None;
             Size = new Size(710, 500);
             BackColor = SetupTheme.BgRail;
             ForeColor = SetupTheme.TextPrimary;
@@ -260,9 +266,9 @@ namespace DiskPulseSetup
             // Top drag / close bar
             var topBar = new Panel { Dock = DockStyle.Top, Height = 38, BackColor = SetupTheme.BgBody };
             topBar.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) NativeWin.Drag(Handle); };
-            var lblTop = new Label { Text = "DiskPulse v2.2 Setup Wizard", Font = SetupTheme.FontSmall, ForeColor = SetupTheme.TextMuted, Location = new Point(22, 12), AutoSize = true };
+            var lblTop = new Label { Text = "DiskPulse v2.3 Setup Wizard", Font = SetupTheme.FontSmall, ForeColor = SetupTheme.TextMuted, Location = new Point(22, 12), AutoSize = true };
             lblTop.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) NativeWin.Drag(Handle); };
-            var closeBtn = new Label { Text = "×", Font = new Font("Segoe UI", 12f), ForeColor = SetupTheme.TextSecondary, Size = new Size(34, 30), TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Right, Cursor = Cursors.Hand };
+            var closeBtn = new Label { Text = "×", Font = new Font("Segoe UI", 16f, FontStyle.Regular, GraphicsUnit.Pixel), ForeColor = SetupTheme.TextSecondary, Size = new Size(34, 30), TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Right, Cursor = Cursors.Hand };
             closeBtn.MouseEnter += delegate { closeBtn.BackColor = SetupTheme.Critical; closeBtn.ForeColor = Color.White; };
             closeBtn.MouseLeave += delegate { closeBtn.BackColor = SetupTheme.BgBody; closeBtn.ForeColor = SetupTheme.TextSecondary; };
             closeBtn.Click += delegate { Close(); };
@@ -757,7 +763,7 @@ namespace DiskPulseSetup
 
             var logo = SetupTheme.LoadLogo();
             var pic = new PictureBox { Image = logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(42, 42), Location = new Point(24, 24), BackColor = Color.Transparent };
-            var h1 = new Label { Text = "Uninstall DiskPulse v2.0", Font = SetupTheme.FontTitle, ForeColor = SetupTheme.TextPrimary, Location = new Point(78, 24), AutoSize = true };
+            var h1 = new Label { Text = "Uninstall DiskPulse v2.3", Font = SetupTheme.FontTitle, ForeColor = SetupTheme.TextPrimary, Location = new Point(78, 24), AutoSize = true };
             var desc = new Label
             {
                 Text = "This will cleanly remove DiskPulse, its shortcuts, and Windows registry entries with zero leftover files.",

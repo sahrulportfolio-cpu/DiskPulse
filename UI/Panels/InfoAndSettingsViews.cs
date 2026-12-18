@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Threading;
@@ -12,11 +13,17 @@ namespace DiskPulse.UI.Panels
     // ==================== DRIVE INFO + TRIM / WRITE CACHE + LOGICAL VOLUMES + APM / AAM ====================
     internal class InfoView : Panel
     {
+        private Label _lblHw;
         private DataGridView _infoGrid;
+        private Panel _sp1, _sp2;
         private RoundedCard _volCard;
+        private Label _lblVol;
         private Panel _volHost;
         private RoundedCard _powerCard;
+        private Label _lblPwrTitle;
         private Label _lblPowerInfo;
+        private Panel _apmRow, _aamRow;
+        private Label _lApm, _lAam;
         private TrackBar _trkApm;
         private Label _lblApmVal;
         private PulseButton _btnApplyApm;
@@ -29,7 +36,7 @@ namespace DiskPulse.UI.Panels
         {
             Dock = DockStyle.Fill;
             BackColor = Theme.BgWorkspace;
-            Padding = new Padding(22, 12, 22, 16);
+            Padding = Theme.Pad(22, 12, 22, 16);
             AutoScroll = true;
             DoubleBuffered = true;
             BuildUi();
@@ -37,61 +44,107 @@ namespace DiskPulse.UI.Panels
 
         private void BuildUi()
         {
-            var lblHw = new Label { Text = "Hardware Specification & Optimization", UseMnemonic = false, Dock = DockStyle.Top, Height = 24, Font = Theme.FontSection, ForeColor = Theme.TextSecondary };
+            _lblHw = new Label { Text = "Hardware Specification & Optimization", UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(26), Font = Theme.FontSection, ForeColor = Theme.TextSecondary, BackColor = Theme.BgWorkspace };
 
             _infoGrid = SmartView.CreateDarkDataGrid();
             _infoGrid.Dock = DockStyle.Top;
-            _infoGrid.Height = 282;
+            _infoGrid.Height = Theme.S(334);
             _infoGrid.ColumnHeadersVisible = false;
             _infoGrid.ScrollBars = ScrollBars.None;
-            _infoGrid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Prop", Width = 185 });
+            _infoGrid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Prop", Width = Theme.S(215) });
             _infoGrid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Val", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
             _infoGrid.Columns["Prop"].DefaultCellStyle.ForeColor = Theme.TextSecondary;
             _infoGrid.Columns["Val"].DefaultCellStyle.Font = Theme.FontMono;
 
-            var sp1 = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+            _sp1 = new Panel { Dock = DockStyle.Top, Height = Theme.S(12), BackColor = Theme.BgWorkspace };
 
-            _volCard = new RoundedCard { Dock = DockStyle.Top, Height = 92, Padding = new Padding(14, 10, 14, 10), FillColor = Theme.BgCard };
-            var lblVol = new Label { Text = "Mounted Logical Volumes", UseMnemonic = false, Dock = DockStyle.Top, Height = 22, Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
+            _volCard = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(96), Padding = Theme.Pad(14, 10, 14, 10), FillColor = Theme.BgCard };
+            _lblVol = new Label { Text = "Mounted Logical Volumes", UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(24), Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
             _volHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.BgCard };
             _volCard.Controls.Add(_volHost);
-            _volCard.Controls.Add(lblVol);
+            _volCard.Controls.Add(_lblVol);
 
-            var sp2 = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+            _sp2 = new Panel { Dock = DockStyle.Top, Height = Theme.S(12), BackColor = Theme.BgWorkspace };
 
-            _powerCard = new RoundedCard { Dock = DockStyle.Top, Height = 132, Padding = new Padding(14, 10, 14, 10), FillColor = Theme.BgCard };
-            var lblPwrTitle = new Label { Text = "Acoustic & Power Management (ATA APM / AAM)", UseMnemonic = false, Dock = DockStyle.Top, Height = 20, Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
-            _lblPowerInfo = new Label { Dock = DockStyle.Top, Height = 20, Font = Theme.FontSmall, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard, UseMnemonic = false };
+            _powerCard = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(154), Padding = Theme.Pad(14, 10, 14, 10), FillColor = Theme.BgCard };
+            _lblPwrTitle = new Label { Text = "Acoustic & Power Management (ATA APM / AAM)", UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(24), Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
+            _lblPowerInfo = new Label { Dock = DockStyle.Top, Height = Theme.S(24), Font = Theme.FontSmall, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard, UseMnemonic = false };
 
-            var apmRow = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Theme.BgCard };
-            var lApm = new Label { Text = "APM Level:", Location = new Point(0, 8), Width = 78, Font = Theme.FontSmall, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
-            _trkApm = new TrackBar { Location = new Point(80, 2), Width = 220, Minimum = 1, Maximum = 254, Value = 254, TickStyle = TickStyle.None, BackColor = Theme.BgCard };
-            _lblApmVal = new Label { Text = "254 (Max Perf)", Location = new Point(308, 8), Width = 120, Font = Theme.FontMono, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
-            _btnApplyApm = new PulseButton { Text = "Apply APM", Location = new Point(436, 4), Width = 88, Height = 26 };
+            _apmRow = new Panel { Dock = DockStyle.Top, Height = Theme.S(40), BackColor = Theme.BgCard };
+            _lApm = new Label { Text = "APM Level:", Location = Theme.Pt(0, 9), Size = Theme.Sz(92, 24), Font = Theme.FontSmall, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
+            _trkApm = new TrackBar { Location = Theme.Pt(94, 3), Width = Theme.S(220), Minimum = 1, Maximum = 254, Value = 254, TickStyle = TickStyle.None, BackColor = Theme.BgCard };
+            _lblApmVal = new Label { Text = "254 (Max Perf)", Location = Theme.Pt(322, 9), Size = Theme.Sz(140, 24), Font = Theme.FontMono, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
+            _btnApplyApm = new PulseButton { Text = "Apply APM", Location = Theme.Pt(468, 5), Size = Theme.Sz(100, 28) };
             _trkApm.ValueChanged += delegate { _lblApmVal.Text = _trkApm.Value >= 254 ? "254 (Max Perf)" : (_trkApm.Value <= 127 ? _trkApm.Value + " (Power Save)" : _trkApm.Value + " (Balanced)"); };
             _btnApplyApm.Click += delegate { string m; bool ok = ApmAamController.SetApmLevel(_disk, _trkApm.Value, out m); _lblPowerInfo.Text = m; _lblPowerInfo.ForeColor = ok ? Theme.PulseGreen : Theme.Warning; };
-            apmRow.Controls.AddRange(new Control[] { lApm, _trkApm, _lblApmVal, _btnApplyApm });
+            _apmRow.Controls.AddRange(new Control[] { _lApm, _trkApm, _lblApmVal, _btnApplyApm });
 
-            var aamRow = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Theme.BgCard };
-            var lAam = new Label { Text = "AAM Quiet:", Location = new Point(0, 8), Width = 78, Font = Theme.FontSmall, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
-            _trkAam = new TrackBar { Location = new Point(80, 2), Width = 220, Minimum = 128, Maximum = 254, Value = 254, TickStyle = TickStyle.None, BackColor = Theme.BgCard };
-            _lblAamVal = new Label { Text = "254 (Fast Seek)", Location = new Point(308, 8), Width = 120, Font = Theme.FontMono, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
-            _btnApplyAam = new PulseButton { Text = "Apply AAM", Location = new Point(436, 4), Width = 88, Height = 26 };
+            _aamRow = new Panel { Dock = DockStyle.Top, Height = Theme.S(40), BackColor = Theme.BgCard };
+            _lAam = new Label { Text = "AAM Quiet:", Location = Theme.Pt(0, 9), Size = Theme.Sz(92, 24), Font = Theme.FontSmall, ForeColor = Theme.TextSecondary, BackColor = Theme.BgCard };
+            _trkAam = new TrackBar { Location = Theme.Pt(94, 3), Width = Theme.S(220), Minimum = 128, Maximum = 254, Value = 254, TickStyle = TickStyle.None, BackColor = Theme.BgCard };
+            _lblAamVal = new Label { Text = "254 (Fast Seek)", Location = Theme.Pt(322, 9), Size = Theme.Sz(140, 24), Font = Theme.FontMono, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
+            _btnApplyAam = new PulseButton { Text = "Apply AAM", Location = Theme.Pt(468, 5), Size = Theme.Sz(100, 28) };
             _trkAam.ValueChanged += delegate { _lblAamVal.Text = _trkAam.Value <= 140 ? _trkAam.Value + " (Quiet)" : (_trkAam.Value >= 250 ? "254 (Fast Seek)" : _trkAam.Value + " (Medium)"); };
             _btnApplyAam.Click += delegate { string m; bool ok = ApmAamController.SetAamLevel(_disk, _trkAam.Value, out m); _lblPowerInfo.Text = m; _lblPowerInfo.ForeColor = ok ? Theme.PulseGreen : Theme.Warning; };
-            aamRow.Controls.AddRange(new Control[] { lAam, _trkAam, _lblAamVal, _btnApplyAam });
+            _aamRow.Controls.AddRange(new Control[] { _lAam, _trkAam, _lblAamVal, _btnApplyAam });
 
-            _powerCard.Controls.Add(aamRow);
-            _powerCard.Controls.Add(apmRow);
+            _powerCard.Controls.Add(_aamRow);
+            _powerCard.Controls.Add(_apmRow);
             _powerCard.Controls.Add(_lblPowerInfo);
-            _powerCard.Controls.Add(lblPwrTitle);
+            _powerCard.Controls.Add(_lblPwrTitle);
 
             Controls.Add(_powerCard);
-            Controls.Add(sp2);
+            Controls.Add(_sp2);
             Controls.Add(_volCard);
-            Controls.Add(sp1);
+            Controls.Add(_sp1);
             Controls.Add(_infoGrid);
-            Controls.Add(lblHw);
+            Controls.Add(_lblHw);
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.BgWorkspace;
+            _lblHw.BackColor = Theme.BgWorkspace;
+            _lblHw.ForeColor = Theme.TextSecondary;
+            _sp1.BackColor = Theme.BgWorkspace;
+            _sp2.BackColor = Theme.BgWorkspace;
+
+            SmartView.ApplyGridTheme(_infoGrid);
+            _infoGrid.Columns["Prop"].DefaultCellStyle.ForeColor = Theme.TextSecondary;
+            _infoGrid.Columns["Val"].DefaultCellStyle.Font = Theme.FontMono;
+
+            _volCard.FillColor = Theme.BgCard;
+            _volCard.BorderColor = Theme.Border;
+            _volCard.BackColor = Theme.BgCard;
+            _lblVol.BackColor = Theme.BgCard;
+            _lblVol.ForeColor = Theme.TextSecondary;
+            _volHost.BackColor = Theme.BgCard;
+            foreach (Control c in _volHost.Controls)
+            {
+                c.BackColor = Theme.BgCard;
+                if (c is Label) c.ForeColor = Theme.TextMuted;
+            }
+
+            _powerCard.FillColor = Theme.BgCard;
+            _powerCard.BorderColor = Theme.Border;
+            _powerCard.BackColor = Theme.BgCard;
+            _lblPwrTitle.BackColor = Theme.BgCard;
+            _lblPwrTitle.ForeColor = Theme.TextSecondary;
+            _lblPowerInfo.BackColor = Theme.BgCard;
+            _lblPowerInfo.ForeColor = Theme.TextMuted;
+
+            _apmRow.BackColor = Theme.BgCard;
+            _lApm.BackColor = Theme.BgCard; _lApm.ForeColor = Theme.TextSecondary;
+            _trkApm.BackColor = Theme.BgCard;
+            _lblApmVal.BackColor = Theme.BgCard; _lblApmVal.ForeColor = Theme.TextPrimary;
+
+            _aamRow.BackColor = Theme.BgCard;
+            _lAam.BackColor = Theme.BgCard; _lAam.ForeColor = Theme.TextSecondary;
+            _trkAam.BackColor = Theme.BgCard;
+            _lblAamVal.BackColor = Theme.BgCard; _lblAamVal.ForeColor = Theme.TextPrimary;
+
+            if (IsHandleCreated) NativeInterop.ApplyScrollbarTheme(Handle, Theme.IsLight);
+            Invalidate(true);
         }
 
         public void Bind(DiskInfo d)
@@ -118,10 +171,10 @@ namespace DiskPulse.UI.Panels
 
             _volHost.Controls.Clear();
             int volCount = d.Volumes.Count;
-            _volCard.Height = Math.Max(78, 38 + Math.Max(1, volCount) * 48);
+            _volCard.Height = Math.Max(Theme.S(82), Theme.S(42) + Math.Max(1, volCount) * Theme.S(50));
             if (volCount == 0)
             {
-                _volHost.Controls.Add(new Label { Text = "No mounted logical drive letters.", Font = Theme.FontSmall, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard, Dock = DockStyle.Top, Height = 24 });
+                _volHost.Controls.Add(new Label { Text = "No mounted logical drive letters.", Font = Theme.FontSmall, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard, Dock = DockStyle.Top, Height = Theme.S(24) });
             }
             else
             {
@@ -147,16 +200,24 @@ namespace DiskPulse.UI.Panels
         }
     }
 
-    // ==================== PURE DARK SETTINGS, ALERTS, LANGUAGE, REPORTS & UPDATES ====================
+    // ==================== THEME-AWARE SETTINGS, ALERTS, LANGUAGE, REPORTS & UPDATES ====================
     internal class SettingsView : Panel
     {
         private AppConfig _config;
         private bool _suppress;
 
+        private readonly List<RoundedCard> _cards = new List<RoundedCard>();
+        private readonly List<Panel> _spacers = new List<Panel>();
+        private readonly List<Panel> _cardInnerPanels = new List<Panel>();
+        private readonly List<Label> _titleLabels = new List<Label>();
+        private readonly List<Label> _descLabels = new List<Label>();
+
         private Label _hdrBehavior, _hdrAlerts, _hdrExport;
+        private Label _lblThemeT, _lblThemeD;
         private Label _lblLangT, _lblLangD, _lblAutoT, _lblAutoD, _lblTrayT, _lblTrayD, _lblRefT, _lblRefD;
         private Label _lblTempT, _lblTempD, _lblHealthT, _lblHealthD, _lblSoundT, _lblSoundD;
 
+        private DarkSelect _selTheme;
         private DarkSelect _selLang;
         private PulseToggle _togAutorun;
         private PulseToggle _togTray;
@@ -173,6 +234,7 @@ namespace DiskPulse.UI.Panels
 
         public event EventHandler SettingsChanged;
         public event EventHandler LanguageChanged;
+        public event EventHandler ThemeChanged;
         public event EventHandler<string> ExportRequested;
         public event EventHandler TestAlertRequested;
 
@@ -180,7 +242,7 @@ namespace DiskPulse.UI.Panels
         {
             Dock = DockStyle.Fill;
             BackColor = Theme.BgWorkspace;
-            Padding = new Padding(22, 12, 22, 16);
+            Padding = Theme.Pad(22, 12, 22, 16);
             AutoScroll = true;
             DoubleBuffered = true;
             BuildUi();
@@ -188,62 +250,72 @@ namespace DiskPulse.UI.Panels
 
         private void BuildUi()
         {
-            // 1. General, Language & Startup Card (ZERO white controls!)
-            var cBehavior = new RoundedCard { Dock = DockStyle.Top, Height = 190, Padding = new Padding(16, 12, 16, 12), FillColor = Theme.BgCard };
+            // 1. General, Appearance, Language & Startup Card
+            var cBehavior = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(270), Padding = Theme.Pad(16, 12, 16, 12), FillColor = Theme.BgCard };
+            _cards.Add(cBehavior);
             _hdrBehavior = AddCardHeader(cBehavior, Loc.T("set.behavior"));
 
-            _selLang = new DarkSelect { Size = new Size(146, 26) };
+            _selTheme = new DarkSelect { Size = Theme.Sz(172, 28) };
+            _selTheme.SetItems(new[] { Loc.T("set.theme_dark"), Loc.T("set.theme_light") }, 0);
+            _selLang = new DarkSelect { Size = Theme.Sz(172, 28) };
             _selLang.SetItems(new[] { "English (EN)", "Bahasa Indonesia (ID)" }, 0);
             _togAutorun = new PulseToggle();
             _togTray = new PulseToggle();
-            _selRefresh = new DarkSelect { Size = new Size(146, 26) };
+            _selRefresh = new DarkSelect { Size = Theme.Sz(172, 28) };
             _selRefresh.SetItems(new[] { "Manual (Off)", "Every 10 sec", "Every 30 sec", "Every 60 sec" }, 0);
 
-            _selLang.SelectedIndexChanged += delegate { EmitChange(true); };
-            _togAutorun.CheckedChanged += delegate { EmitChange(false); };
-            _togTray.CheckedChanged += delegate { EmitChange(false); };
-            _selRefresh.SelectedIndexChanged += delegate { EmitChange(false); };
+            _selTheme.SelectedIndexChanged += delegate { EmitChange(false, true); };
+            _selLang.SelectedIndexChanged += delegate { EmitChange(true, false); };
+            _togAutorun.CheckedChanged += delegate { EmitChange(false, false); };
+            _togTray.CheckedChanged += delegate { EmitChange(false, false); };
+            _selRefresh.SelectedIndexChanged += delegate { EmitChange(false, false); };
 
-            var r4 = MakeSettingRow(Loc.T("set.autoref"), Loc.T("set.autoref_desc"), _selRefresh, out _lblRefT, out _lblRefD);
-            var r3 = MakeSettingRow(Loc.T("set.tray"), Loc.T("set.tray_desc"), _togTray, out _lblTrayT, out _lblTrayD);
-            var r2 = MakeSettingRow(Loc.T("set.autorun"), Loc.T("set.autorun_desc"), _togAutorun, out _lblAutoT, out _lblAutoD);
-            var r1 = MakeSettingRow(Loc.T("set.lang"), Loc.T("set.lang_desc"), _selLang, out _lblLangT, out _lblLangD);
+            var r5 = MakeSettingRow(Loc.T("set.autoref"), Loc.T("set.autoref_desc"), _selRefresh, out _lblRefT, out _lblRefD);
+            var r4 = MakeSettingRow(Loc.T("set.tray"), Loc.T("set.tray_desc"), _togTray, out _lblTrayT, out _lblTrayD);
+            var r3 = MakeSettingRow(Loc.T("set.autorun"), Loc.T("set.autorun_desc"), _togAutorun, out _lblAutoT, out _lblAutoD);
+            var r2 = MakeSettingRow(Loc.T("set.lang"), Loc.T("set.lang_desc"), _selLang, out _lblLangT, out _lblLangD);
+            var r1 = MakeSettingRow(Loc.T("set.theme"), Loc.T("set.theme_desc"), _selTheme, out _lblThemeT, out _lblThemeD);
 
-            cBehavior.Controls.AddRange(new Control[] { r4, r3, r2, r1 });
+            cBehavior.Controls.AddRange(new Control[] { r5, r4, r3, r2, r1 });
             cBehavior.Controls.SetChildIndex(_hdrBehavior, cBehavior.Controls.Count - 1);
 
-            var sp1 = new Panel { Dock = DockStyle.Top, Height = 10, BackColor = Theme.BgWorkspace };
+            var sp1 = new Panel { Dock = DockStyle.Top, Height = Theme.S(10), BackColor = Theme.BgWorkspace };
+            _spacers.Add(sp1);
 
-            // 2. Alerts Card (Pure Dark Steppers + Toggles!)
-            var cAlerts = new RoundedCard { Dock = DockStyle.Top, Height = 154, Padding = new Padding(16, 12, 16, 12), FillColor = Theme.BgCard };
+            // 2. Alerts Card
+            var cAlerts = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(184), Padding = Theme.Pad(16, 12, 16, 12), FillColor = Theme.BgCard };
+            _cards.Add(cAlerts);
             _hdrAlerts = AddCardHeader(cAlerts, Loc.T("set.alerts"));
 
-            _stepTempThresh = new DarkStepper { Minimum = 35, Maximum = 85, Value = 55, Suffix = " °C", Size = new Size(92, 26) };
+            _stepTempThresh = new DarkStepper { Minimum = 35, Maximum = 85, Value = 55, Suffix = " °C", Size = Theme.Sz(106, 28) };
             _togTempAlert = new PulseToggle();
-            _stepHealthThresh = new DarkStepper { Minimum = 10, Maximum = 99, Value = 75, Suffix = " %", Size = new Size(92, 26) };
+            _stepHealthThresh = new DarkStepper { Minimum = 10, Maximum = 99, Value = 75, Suffix = " %", Size = Theme.Sz(106, 28) };
             _togHealthAlert = new PulseToggle();
             _togSound = new PulseToggle();
 
-            _togTempAlert.CheckedChanged += delegate { EmitChange(false); };
-            _stepTempThresh.ValueChanged += delegate { EmitChange(false); };
-            _togHealthAlert.CheckedChanged += delegate { EmitChange(false); };
-            _stepHealthThresh.ValueChanged += delegate { EmitChange(false); };
-            _togSound.CheckedChanged += delegate { EmitChange(false); };
+            _togTempAlert.CheckedChanged += delegate { EmitChange(false, false); };
+            _stepTempThresh.ValueChanged += delegate { EmitChange(false, false); };
+            _togHealthAlert.CheckedChanged += delegate { EmitChange(false, false); };
+            _stepHealthThresh.ValueChanged += delegate { EmitChange(false, false); };
+            _togSound.CheckedChanged += delegate { EmitChange(false, false); };
 
-            var tempRight = new Panel { Size = new Size(146, 26), BackColor = Theme.BgCard };
+            var tempRight = new Panel { Size = Theme.Sz(172, 28), BackColor = Theme.BgCard };
+            _cardInnerPanels.Add(tempRight);
             _stepTempThresh.Location = new Point(0, 0);
-            _togTempAlert.Location = new Point(102, 2);
+            _togTempAlert.Location = Theme.Pt(122, 3);
             tempRight.Controls.AddRange(new Control[] { _stepTempThresh, _togTempAlert });
 
-            var healthRight = new Panel { Size = new Size(146, 26), BackColor = Theme.BgCard };
+            var healthRight = new Panel { Size = Theme.Sz(172, 28), BackColor = Theme.BgCard };
+            _cardInnerPanels.Add(healthRight);
             _stepHealthThresh.Location = new Point(0, 0);
-            _togHealthAlert.Location = new Point(102, 2);
+            _togHealthAlert.Location = Theme.Pt(122, 3);
             healthRight.Controls.AddRange(new Control[] { _stepHealthThresh, _togHealthAlert });
 
-            var soundRight = new Panel { Size = new Size(146, 26), BackColor = Theme.BgCard };
-            var btnTest = new PulseButton { Text = "Test Alert", Location = new Point(8, 1), Width = 84, Height = 24 };
+            var soundRight = new Panel { Size = Theme.Sz(172, 28), BackColor = Theme.BgCard };
+            _cardInnerPanels.Add(soundRight);
+            var btnTest = new PulseButton { Text = "Test Alert", Location = Theme.Pt(12, 1), Size = Theme.Sz(96, 26) };
             btnTest.Click += delegate { if (TestAlertRequested != null) TestAlertRequested(this, EventArgs.Empty); };
-            _togSound.Location = new Point(102, 2);
+            _togSound.Location = Theme.Pt(122, 3);
             soundRight.Controls.AddRange(new Control[] { btnTest, _togSound });
 
             var ar3 = MakeSettingRow(Loc.T("set.sound"), Loc.T("set.sound_desc"), soundRight, out _lblSoundT, out _lblSoundD);
@@ -253,18 +325,21 @@ namespace DiskPulse.UI.Panels
             cAlerts.Controls.AddRange(new Control[] { ar3, ar2, ar1 });
             cAlerts.Controls.SetChildIndex(_hdrAlerts, cAlerts.Controls.Count - 1);
 
-            var sp2 = new Panel { Dock = DockStyle.Top, Height = 10, BackColor = Theme.BgWorkspace };
+            var sp2 = new Panel { Dock = DockStyle.Top, Height = Theme.S(10), BackColor = Theme.BgWorkspace };
+            _spacers.Add(sp2);
 
             // 3. Export Reports, Data Folder & Check for Updates Card
-            var cExp = new RoundedCard { Dock = DockStyle.Top, Height = 112, Padding = new Padding(16, 12, 16, 10), FillColor = Theme.BgCard };
+            var cExp = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(128), Padding = Theme.Pad(16, 12, 16, 10), FillColor = Theme.BgCard };
+            _cards.Add(cExp);
             _hdrExport = AddCardHeader(cExp, Loc.T("set.export_hdr"));
 
-            var expFlow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, WrapContents = false, BackColor = Theme.BgCard, Padding = new Padding(0, 5, 0, 0) };
-            var bHtml = new PulseButton { Text = "Export HTML", Width = 104, Height = 28, Primary = true, Margin = new Padding(0, 0, 6, 0) };
-            var bTxt = new PulseButton { Text = "TXT", Width = 58, Height = 28, Margin = new Padding(0, 0, 6, 0) };
-            var bJson = new PulseButton { Text = "JSON", Width = 64, Height = 28, Margin = new Padding(0, 0, 6, 0) };
-            var bDir = new PulseButton { Text = "Data Folder", Width = 92, Height = 28, Margin = new Padding(0, 0, 6, 0) };
-            _btnCheckUpdate = new PulseButton { Text = "Check Updates", Width = 112, Height = 28, Margin = new Padding(0) };
+            var expFlow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Theme.S(40), WrapContents = false, BackColor = Theme.BgCard, Padding = Theme.Pad(0, 5, 0, 0) };
+            _cardInnerPanels.Add(expFlow);
+            var bHtml = new PulseButton { Text = "Export HTML", Width = Theme.S(118), Height = Theme.S(30), Primary = true, Margin = Theme.Pad(0, 0, 6, 0) };
+            var bTxt = new PulseButton { Text = "TXT", Width = Theme.S(66), Height = Theme.S(30), Margin = Theme.Pad(0, 0, 6, 0) };
+            var bJson = new PulseButton { Text = "JSON", Width = Theme.S(72), Height = Theme.S(30), Margin = Theme.Pad(0, 0, 6, 0) };
+            var bDir = new PulseButton { Text = "Data Folder", Width = Theme.S(108), Height = Theme.S(30), Margin = Theme.Pad(0, 0, 6, 0) };
+            _btnCheckUpdate = new PulseButton { Text = "Check Updates", Width = Theme.S(130), Height = Theme.S(30), Margin = new Padding(0) };
 
             bHtml.Click += delegate { if (ExportRequested != null) ExportRequested(this, "html"); };
             bTxt.Click += delegate { if (ExportRequested != null) ExportRequested(this, "txt"); };
@@ -276,10 +351,11 @@ namespace DiskPulse.UI.Panels
 
             _lblUpdateStatus = new Label
             {
-                Dock = DockStyle.Bottom, Height = 22, Font = Theme.FontTiny, ForeColor = Theme.TextMuted,
+                Dock = DockStyle.Bottom, Height = Theme.S(22), Font = Theme.FontTiny, ForeColor = Theme.TextMuted,
                 BackColor = Theme.BgCard, TextAlign = ContentAlignment.BottomLeft, UseMnemonic = false,
-                Text = "DiskPulse v2.1.0 Freeware (MIT) · 100% local native Win32 telemetry · Zero ads, zero Explorer icon hooks."
+                Text = "DiskPulse v2.3.0 Freeware (MIT) · 100% local native Win32 telemetry · Zero ads, zero Explorer icon hooks."
             };
+            _descLabels.Add(_lblUpdateStatus);
 
             cExp.Controls.Add(_lblUpdateStatus);
             cExp.Controls.Add(expFlow);
@@ -290,6 +366,33 @@ namespace DiskPulse.UI.Panels
             Controls.Add(cAlerts);
             Controls.Add(sp1);
             Controls.Add(cBehavior);
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.BgWorkspace;
+            foreach (var sp in _spacers) sp.BackColor = Theme.BgWorkspace;
+            foreach (var c in _cards)
+            {
+                c.FillColor = Theme.BgCard;
+                c.BorderColor = Theme.Border;
+                c.BackColor = Theme.BgCard;
+            }
+            foreach (var p in _cardInnerPanels) p.BackColor = Theme.BgCard;
+            foreach (var l in _titleLabels) { l.BackColor = Theme.BgCard; l.ForeColor = Theme.TextPrimary; }
+            foreach (var l in _descLabels) { l.BackColor = Theme.BgCard; l.ForeColor = Theme.TextMuted; }
+
+            SyncThemeSelection();
+            if (IsHandleCreated) NativeInterop.ApplyScrollbarTheme(Handle, Theme.IsLight);
+            Invalidate(true);
+        }
+
+        public void SyncThemeSelection()
+        {
+            _suppress = true;
+            if (_selTheme != null)
+                _selTheme.SetItems(new[] { Loc.T("set.theme_dark"), Loc.T("set.theme_light") }, Theme.IsLight ? 1 : 0);
+            _suppress = false;
         }
 
         private void CheckForUpdatesAsync()
@@ -324,32 +427,40 @@ namespace DiskPulse.UI.Panels
             t.Start();
         }
 
-        private static Label AddCardHeader(Panel card, string title)
+        private Label AddCardHeader(Panel card, string title)
         {
             var l = new Label
             {
-                Text = title, UseMnemonic = false, Dock = DockStyle.Top, Height = 22,
+                Text = title, UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(24),
                 Font = Theme.FontSmallBold, ForeColor = Theme.TextPrimary,
                 BackColor = card is RoundedCard ? ((RoundedCard)card).FillColor : Theme.BgCard
             };
+            _titleLabels.Add(l);
             card.Controls.Add(l);
             return l;
         }
 
-        private static Panel MakeSettingRow(string title, string desc, Control rightCtrl, out Label lblTitle, out Label lblDesc)
+        private Panel MakeSettingRow(string title, string desc, Control rightCtrl, out Label lblTitle, out Label lblDesc)
         {
-            var p = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Theme.BgCard };
+            int rowH = Theme.S(44);
+            var p = new Panel { Dock = DockStyle.Top, Height = rowH, BackColor = Theme.BgCard };
             var left = new Panel { Dock = DockStyle.Fill, BackColor = Theme.BgCard };
-            lblDesc = new Label { Text = desc, UseMnemonic = false, Dock = DockStyle.Bottom, Height = 16, Font = Theme.FontTiny, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard };
-            lblTitle = new Label { Text = title, UseMnemonic = false, Dock = DockStyle.Top, Height = 18, Font = Theme.FontSmall, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
+            lblDesc = new Label { Text = desc, UseMnemonic = false, Dock = DockStyle.Bottom, Height = Theme.S(19), Font = Theme.FontTiny, ForeColor = Theme.TextMuted, BackColor = Theme.BgCard };
+            lblTitle = new Label { Text = title, UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(23), Font = Theme.FontSmall, ForeColor = Theme.TextPrimary, BackColor = Theme.BgCard };
             left.Controls.Add(lblDesc);
             left.Controls.Add(lblTitle);
 
-            int rw = Math.Max(152, rightCtrl.Width + 6);
-            var rightWrap = new Panel { Dock = DockStyle.Right, Size = new Size(rw, 36), BackColor = Theme.BgCard };
-            rightCtrl.Location = new Point(rw - rightCtrl.Width, Math.Max(2, (36 - rightCtrl.Height) / 2));
+            int rw = Math.Max(Theme.S(178), rightCtrl.Width + Theme.S(6));
+            var rightWrap = new Panel { Dock = DockStyle.Right, Size = new Size(rw, rowH), BackColor = Theme.BgCard };
+            rightCtrl.Location = new Point(rw - rightCtrl.Width, Math.Max(2, (rowH - rightCtrl.Height) / 2));
             rightCtrl.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             rightWrap.Controls.Add(rightCtrl);
+
+            _cardInnerPanels.Add(p);
+            _cardInnerPanels.Add(left);
+            _cardInnerPanels.Add(rightWrap);
+            _titleLabels.Add(lblTitle);
+            _descLabels.Add(lblDesc);
 
             p.Controls.Add(left);
             p.Controls.Add(rightWrap);
@@ -361,6 +472,8 @@ namespace DiskPulse.UI.Panels
             _hdrBehavior.Text = Loc.T("set.behavior");
             _hdrAlerts.Text = Loc.T("set.alerts");
             _hdrExport.Text = Loc.T("set.export_hdr");
+            _lblThemeT.Text = Loc.T("set.theme"); _lblThemeD.Text = Loc.T("set.theme_desc");
+            SyncThemeSelection();
             _lblLangT.Text = Loc.T("set.lang"); _lblLangD.Text = Loc.T("set.lang_desc");
             _lblAutoT.Text = Loc.T("set.autorun"); _lblAutoD.Text = Loc.T("set.autorun_desc");
             _lblTrayT.Text = Loc.T("set.tray"); _lblTrayD.Text = Loc.T("set.tray_desc");
@@ -374,6 +487,7 @@ namespace DiskPulse.UI.Panels
         {
             _config = config;
             _suppress = true;
+            _selTheme.SelectedIndex = string.Equals(config.ThemeMode, "light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             _selLang.SelectedIndex = config.Language == "id" ? 1 : 0;
             _togAutorun.Checked = config.StartWithWindows;
             _togTray.Checked = config.MinimizeToTray;
@@ -387,9 +501,10 @@ namespace DiskPulse.UI.Panels
             ApplyLanguage();
         }
 
-        private void EmitChange(bool langChanged)
+        private void EmitChange(bool langChanged, bool themeChanged)
         {
             if (_suppress || _config == null) return;
+            _config.ThemeMode = _selTheme.SelectedIndex == 1 ? "light" : "dark";
             _config.Language = _selLang.SelectedIndex == 1 ? "id" : "en";
             _config.StartWithWindows = _togAutorun.Checked;
             _config.MinimizeToTray = _togTray.Checked;
@@ -401,6 +516,7 @@ namespace DiskPulse.UI.Panels
             _config.HealthAlertThresholdPct = _stepHealthThresh.Value;
             _config.PlayAlertSound = _togSound.Checked;
 
+            if (themeChanged && ThemeChanged != null) ThemeChanged(this, EventArgs.Empty);
             if (SettingsChanged != null) SettingsChanged(this, EventArgs.Empty);
             if (langChanged && LanguageChanged != null) LanguageChanged(this, EventArgs.Empty);
         }

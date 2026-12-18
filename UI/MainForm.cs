@@ -25,11 +25,15 @@ namespace DiskPulse.UI
         private bool _forceExit;
 
         private SidebarNav _sidebar;
+        private Panel _rightOuter;
         private RoundedCard _workspaceFrame;
         private Panel _headerBar;
+        private FlowLayoutPanel _rightControls;
         private Label _lblPageTitle;
+        private ThemeToggleButton _btnTheme;
         private PulseButton _btnRefresh;
         private PulseButton _btnExport;
+        private ToolTip _headerTip;
         private Control _contentHost;
 
         // 7 Views
@@ -60,12 +64,21 @@ namespace DiskPulse.UI
         public MainForm(bool startMinimized)
         {
             _config = AppConfig.Load();
+            Theme.SetLightMode(string.Equals(_config.ThemeMode, "light", StringComparison.OrdinalIgnoreCase));
 
             Text = "DiskPulse";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(1060, 690);
-            MinimumSize = new Size(920, 620);
+            AutoScaleMode = AutoScaleMode.None;
+
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            int targetW = Math.Min(Theme.S(1120), Math.Max(680, wa.Width - 24));
+            int targetH = Math.Min(Theme.S(740), Math.Max(500, wa.Height - 24));
+            int minW = Math.Min(Theme.S(960), targetW);
+            int minH = Math.Min(Theme.S(640), targetH);
+            Size = new Size(targetW, targetH);
+            MinimumSize = new Size(minW, minH);
+
             BackColor = Theme.BgRail;
             ForeColor = Theme.TextPrimary;
             Font = Theme.FontBody;
@@ -90,10 +103,10 @@ namespace DiskPulse.UI
 
             Load += delegate
             {
-                NativeInterop.ApplyModernDarkChrome(Handle, Theme.DwmBorderBgr);
+                NativeInterop.ApplyWindowChrome(Handle, Theme.IsLight, Theme.DwmBorderBgr);
                 _smartView.ApplyDarkThemeHandles();
-                NativeInterop.EnableDarkScrollbars(_infoView.Handle);
-                NativeInterop.EnableDarkScrollbars(_settingsView.Handle);
+                NativeInterop.ApplyScrollbarTheme(_infoView.Handle, Theme.IsLight);
+                NativeInterop.ApplyScrollbarTheme(_settingsView.Handle, Theme.IsLight);
                 RefreshDisks(true);
 
                 if (startMinimized && _config.MinimizeToTray)
@@ -146,28 +159,28 @@ namespace DiskPulse.UI
 
         private void BuildShell()
         {
-            // Left Nextmove-inspired matte obsidian rail
+            // Left Nextmove-inspired rail
             _sidebar = new SidebarNav
             {
                 Dock = DockStyle.Left,
-                Width = 234
+                Width = Theme.S(250)
             };
             _sidebar.SelectedNavChanged += delegate { SwitchPage(_sidebar.SelectedNavIndex); };
             _sidebar.DrivePicked += delegate(object s, int idx) { SelectDisk(idx); };
             _sidebar.DragRequested += delegate { NativeInterop.DragWindow(Handle); };
 
-            // Right floating rounded workspace container (exact Nextmove inset geometry!)
-            var rightOuter = new Panel
+            // Right floating rounded workspace container
+            _rightOuter = new Panel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Theme.BgRail,
-                Padding = new Padding(0, 8, 8, 8)
+                Padding = Theme.Pad(0, 8, 8, 8)
             };
 
             _workspaceFrame = new RoundedCard
             {
                 Dock = DockStyle.Fill,
-                CornerRadius = 12,
+                CornerRadius = Theme.S(12),
                 FillColor = Theme.BgWorkspace,
                 BorderColor = Theme.Border,
                 Padding = new Padding(1)
@@ -177,9 +190,9 @@ namespace DiskPulse.UI
             _headerBar = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 52,
+                Height = Theme.S(56),
                 BackColor = Theme.BgWorkspace,
-                Padding = new Padding(22, 0, 12, 0)
+                Padding = Theme.Pad(22, 0, 12, 0)
             };
             _headerBar.Paint += delegate(object s, PaintEventArgs e)
             {
@@ -203,26 +216,31 @@ namespace DiskPulse.UI
                 ForeColor = Theme.TextPrimary,
                 BackColor = Theme.BgWorkspace,
                 AutoSize = true,
-                Location = new Point(22, 13)
+                Location = Theme.Pt(22, 13)
             };
             _lblPageTitle.MouseDown += delegate(object s, MouseEventArgs e)
             {
                 if (e.Button == MouseButtons.Left) NativeInterop.DragWindow(Handle);
             };
 
-            var rightControls = new FlowLayoutPanel
+            _rightControls = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
                 AutoSize = true,
                 WrapContents = false,
                 BackColor = Theme.BgWorkspace,
-                Padding = new Padding(0, 11, 0, 0)
+                Padding = Theme.Pad(0, 11, 0, 0)
             };
 
-            _btnRefresh = new PulseButton { Text = "Refresh", Width = 78, Height = 28, Margin = new Padding(0, 0, 6, 0) };
+            _headerTip = new ToolTip();
+            _btnTheme = new ThemeToggleButton { Size = Theme.Sz(34, 30), Margin = Theme.Pad(0, 0, 6, 0) };
+            _btnTheme.Click += delegate { ToggleThemeQuick(); };
+            UpdateThemeTooltip();
+
+            _btnRefresh = new PulseButton { Text = "Refresh", Width = Theme.S(88), Height = Theme.S(30), Margin = Theme.Pad(0, 0, 6, 0) };
             _btnRefresh.Click += delegate { RefreshDisks(true); };
 
-            _btnExport = new PulseButton { Text = "Export", Width = 74, Height = 28, Margin = new Padding(0, 0, 14, 0) };
+            _btnExport = new PulseButton { Text = "Export", Width = Theme.S(84), Height = Theme.S(30), Margin = Theme.Pad(0, 0, 14, 0) };
             _btnExport.Click += delegate { ShowExportDialog("html"); };
 
             var btnMin = new CaptionButton("—", false);
@@ -232,14 +250,15 @@ namespace DiskPulse.UI
             var btnClose = new CaptionButton("×", true);
             btnClose.Click += delegate { Close(); };
 
-            rightControls.Controls.Add(_btnRefresh);
-            rightControls.Controls.Add(_btnExport);
-            rightControls.Controls.Add(btnMin);
-            rightControls.Controls.Add(btnMax);
-            rightControls.Controls.Add(btnClose);
+            _rightControls.Controls.Add(_btnTheme);
+            _rightControls.Controls.Add(_btnRefresh);
+            _rightControls.Controls.Add(_btnExport);
+            _rightControls.Controls.Add(btnMin);
+            _rightControls.Controls.Add(btnMax);
+            _rightControls.Controls.Add(btnClose);
 
             _headerBar.Controls.Add(_lblPageTitle);
-            _headerBar.Controls.Add(rightControls);
+            _headerBar.Controls.Add(_rightControls);
 
             // Views Container
             _contentHost = new Panel
@@ -268,6 +287,7 @@ namespace DiskPulse.UI
             _settingsView.Bind(_config);
             _settingsView.SettingsChanged += OnSettingsChanged;
             _settingsView.LanguageChanged += OnLanguageChanged;
+            _settingsView.ThemeChanged += OnThemeChanged;
             _settingsView.ExportRequested += delegate(object s, string fmt) { ShowExportDialog(fmt); };
             _settingsView.TestAlertRequested += delegate { ShowAlert("DiskPulse Test Alert", "Thermal and health notifications are working properly.", ToolTipIcon.Info); };
 
@@ -281,9 +301,9 @@ namespace DiskPulse.UI
 
             _workspaceFrame.Controls.Add(_contentHost);
             _workspaceFrame.Controls.Add(_headerBar);
-            rightOuter.Controls.Add(_workspaceFrame);
+            _rightOuter.Controls.Add(_workspaceFrame);
 
-            Controls.Add(rightOuter);
+            Controls.Add(_rightOuter);
             Controls.Add(_sidebar);
 
             SwitchPage(0);
@@ -366,10 +386,79 @@ namespace DiskPulse.UI
             _btnRefresh.Text = Loc.T("btn.refresh");
             _btnExport.Text = Loc.T("btn.export");
             _lblPageTitle.Text = Loc.T(_pageTitleKeys[_sidebar.SelectedNavIndex]);
+            UpdateThemeTooltip();
             foreach (var d in _disks) HealthCalculator.Evaluate(d);
             _settingsView.ApplyLanguage();
             BindAllViews();
             _sidebar.Invalidate();
+        }
+
+        private void ToggleThemeQuick()
+        {
+            bool nextLight = !Theme.IsLight;
+            _config.ThemeMode = nextLight ? "light" : "dark";
+            _config.Save(Assembly.GetExecutingAssembly().Location);
+            ApplyTheme(nextLight);
+        }
+
+        private void OnThemeChanged(object sender, EventArgs e)
+        {
+            bool nextLight = string.Equals(_config.ThemeMode, "light", StringComparison.OrdinalIgnoreCase);
+            ApplyTheme(nextLight);
+        }
+
+        public void SetThemeForCapture(bool light)
+        {
+            ApplyTheme(light);
+        }
+
+        private void UpdateThemeTooltip()
+        {
+            if (_headerTip == null || _btnTheme == null) return;
+            string tip = Theme.IsLight
+                ? (Loc.IsId ? "Ganti ke Dark Mode" : "Switch to Dark Mode")
+                : (Loc.IsId ? "Ganti ke Light Mode" : "Switch to Light Mode");
+            _headerTip.SetToolTip(_btnTheme, tip);
+        }
+
+        private void ApplyTheme(bool light)
+        {
+            Theme.SetLightMode(light);
+            SuspendLayout();
+            BackColor = Theme.BgRail;
+            ForeColor = Theme.TextPrimary;
+            _sidebar.BackColor = Theme.BgRail;
+            _rightOuter.BackColor = Theme.BgRail;
+            _workspaceFrame.FillColor = Theme.BgWorkspace;
+            _workspaceFrame.BorderColor = Theme.Border;
+            _workspaceFrame.BackColor = Theme.BgWorkspace;
+            _headerBar.BackColor = Theme.BgWorkspace;
+            _rightControls.BackColor = Theme.BgWorkspace;
+            _lblPageTitle.BackColor = Theme.BgWorkspace;
+            _lblPageTitle.ForeColor = Theme.TextPrimary;
+            _contentHost.BackColor = Theme.BgWorkspace;
+            UpdateThemeTooltip();
+
+            _overviewView.ApplyTheme();
+            _smartView.ApplyTheme();
+            _tempView.ApplyTheme();
+            _surfaceView.ApplyTheme();
+            _perfView.ApplyTheme();
+            _infoView.ApplyTheme();
+            _settingsView.ApplyTheme();
+
+            if (_trayIcon != null && _trayIcon.ContextMenuStrip != null)
+            {
+                _trayIcon.ContextMenuStrip.Renderer = new DarkMenuRenderer();
+                _trayIcon.ContextMenuStrip.BackColor = Theme.BgCard;
+                _trayIcon.ContextMenuStrip.ForeColor = Theme.TextPrimary;
+            }
+
+            if (IsHandleCreated)
+                NativeInterop.ApplyWindowChrome(Handle, Theme.IsLight, Theme.DwmBorderBgr);
+
+            ResumeLayout(true);
+            Invalidate(true);
         }
 
         private void SelectDisk(int index)
@@ -584,8 +673,8 @@ namespace DiskPulse.UI
             Text = glyph;
             _isClose = isClose;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
-            Size = new Size(32, 28);
-            Margin = new Padding(2, 0, 0, 0);
+            Size = Theme.Sz(32, 28);
+            Margin = Theme.Pad(2, 0, 0, 0);
             Cursor = Cursors.Hand;
         }
 
@@ -599,11 +688,11 @@ namespace DiskPulse.UI
             g.Clear(Theme.BgWorkspace);
             if (_hover)
             {
-                using (var p = Theme.RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), 6))
+                using (var p = Theme.RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), Theme.S(6)))
                 using (var b = new SolidBrush(_isClose ? Theme.Critical : Theme.BgCardHover))
                     g.FillPath(b, p);
             }
-            Color fg = _hover ? Color.White : Theme.TextSecondary;
+            Color fg = _hover ? (_isClose ? Color.White : Theme.TextPrimary) : Theme.TextSecondary;
             TextRenderer.DrawText(g, Text, Theme.FontBody, ClientRectangle, fg,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         }

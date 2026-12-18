@@ -13,6 +13,7 @@ namespace DiskPulse.UI.Panels
     internal class OverviewView : Panel
     {
         private DriveCardStrip _driveCards;
+        private Panel _sp1, _sp2, _sp3;
         private RoundedCard _gaugeCard;
         private PulseGaugeBar _barPerf;
         private PulseGaugeBar _barHealth;
@@ -25,6 +26,8 @@ namespace DiskPulse.UI.Panels
         private TableLayoutPanel _metricsGrid;
         private readonly Dictionary<string, Label> _metricLabels = new Dictionary<string, Label>();
         private readonly Dictionary<string, Label> _metricValues = new Dictionary<string, Label>();
+        private List<DiskInfo> _lastDisks;
+        private int _lastSelectedIndex = -1;
 
         public event EventHandler<int> DriveCardClicked;
 
@@ -32,44 +35,44 @@ namespace DiskPulse.UI.Panels
         {
             Dock = DockStyle.Fill;
             BackColor = Theme.BgWorkspace;
-            Padding = new Padding(22, 12, 22, 16);
+            Padding = Theme.Pad(22, 12, 22, 16);
             DoubleBuffered = true;
             BuildUi();
         }
 
         private void BuildUi()
         {
-            _driveCards = new DriveCardStrip { Dock = DockStyle.Top, Height = 110 };
+            _driveCards = new DriveCardStrip { Dock = DockStyle.Top, Height = Theme.S(124) };
             _driveCards.DriveSelected += delegate(object s, int idx)
             {
                 if (DriveCardClicked != null) DriveCardClicked(this, idx);
             };
 
-            var sp1 = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+            _sp1 = new Panel { Dock = DockStyle.Top, Height = Theme.S(12), BackColor = Theme.BgWorkspace };
 
-            _gaugeCard = new RoundedCard { Dock = DockStyle.Top, Height = 104, Padding = new Padding(16, 10, 16, 10), FillColor = Theme.BgCard };
-            _barPerf = new PulseGaugeBar { Dock = DockStyle.Top, Height = 40, LabelText = "Performance", SubText = "Interface & I/O", PercentValue = 100, BackColor = Theme.BgCard };
+            _gaugeCard = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(118), Padding = Theme.Pad(16, 10, 16, 10), FillColor = Theme.BgCard };
+            _barPerf = new PulseGaugeBar { Dock = DockStyle.Top, Height = Theme.S(48), LabelText = "Performance", SubText = "Interface & I/O", PercentValue = 100, BackColor = Theme.BgCard };
             _barPerf.SetColors(Theme.PulseCyan, Theme.PulseGreen);
-            _barHealth = new PulseGaugeBar { Dock = DockStyle.Top, Height = 42, LabelText = "Health", SubText = "S.M.A.R.T. status", PercentValue = 100, BackColor = Theme.BgCard };
+            _barHealth = new PulseGaugeBar { Dock = DockStyle.Top, Height = Theme.S(48), LabelText = "Health", SubText = "S.M.A.R.T. status", PercentValue = 100, BackColor = Theme.BgCard };
             _barHealth.SetColors(Theme.PulseCyan, Theme.PulseGreen);
             _gaugeCard.Controls.Add(_barHealth);
             _gaugeCard.Controls.Add(_barPerf);
 
-            var sp2 = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+            _sp2 = new Panel { Dock = DockStyle.Top, Height = Theme.S(12), BackColor = Theme.BgWorkspace };
 
-            _diagCard = new RoundedCard { Dock = DockStyle.Top, Height = 112, Padding = new Padding(18, 12, 16, 10), FillColor = Theme.BgWell, BorderColor = Theme.Border };
-            _diagStripe = new Panel { Width = 3, BackColor = Theme.PulseGreen, Location = new Point(1, 12), Height = 88, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
-            _lblDiagTitle = new Label { Text = "Diagnostic Assessment", UseMnemonic = false, Dock = DockStyle.Top, Height = 20, Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgWell };
-            _lblDiagBody = new Label { UseMnemonic = false, Dock = DockStyle.Fill, Font = Theme.FontBody, ForeColor = Theme.TextPrimary, BackColor = Theme.BgWell, Padding = new Padding(0, 4, 0, 0) };
-            _lblDiagRec = new Label { UseMnemonic = false, Dock = DockStyle.Bottom, Height = 22, Font = Theme.FontSmallBold, ForeColor = Theme.PulseGreen, BackColor = Theme.BgWell, TextAlign = ContentAlignment.BottomLeft };
+            _diagCard = new RoundedCard { Dock = DockStyle.Top, Height = Theme.S(134), Padding = Theme.Pad(18, 12, 16, 10), FillColor = Theme.BgWell, BorderColor = Theme.Border };
+            _diagStripe = new Panel { Width = Math.Max(3, Theme.S(3)), BackColor = Theme.PulseGreen, Location = new Point(1, Theme.S(12)), Height = Theme.S(110), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
+            _lblDiagTitle = new Label { Text = "Diagnostic Assessment", UseMnemonic = false, Dock = DockStyle.Top, Height = Theme.S(24), Font = Theme.FontSmallBold, ForeColor = Theme.TextSecondary, BackColor = Theme.BgWell };
+            _lblDiagBody = new Label { UseMnemonic = false, Dock = DockStyle.Fill, Font = Theme.FontBody, ForeColor = Theme.TextPrimary, BackColor = Theme.BgWell, Padding = Theme.Pad(0, 4, 0, 0) };
+            _lblDiagRec = new Label { UseMnemonic = false, Dock = DockStyle.Bottom, Height = Theme.S(26), Font = Theme.FontSmallBold, ForeColor = Theme.PulseGreen, BackColor = Theme.BgWell, TextAlign = ContentAlignment.BottomLeft };
             _diagCard.Controls.Add(_lblDiagBody);
             _diagCard.Controls.Add(_lblDiagTitle);
             _diagCard.Controls.Add(_lblDiagRec);
             _diagCard.Controls.Add(_diagStripe);
 
-            var sp3 = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Theme.BgWorkspace };
+            _sp3 = new Panel { Dock = DockStyle.Top, Height = Theme.S(12), BackColor = Theme.BgWorkspace };
 
-            _telemetryCard = new RoundedCard { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 10), FillColor = Theme.BgCard };
+            _telemetryCard = new RoundedCard { Dock = DockStyle.Fill, Padding = Theme.Pad(14, 10, 14, 10), FillColor = Theme.BgCard };
             _metricsGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 4, BackColor = Theme.BgCard, Margin = new Padding(0) };
             _metricsGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 21f));
             _metricsGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29f));
@@ -89,11 +92,11 @@ namespace DiskPulse.UI.Panels
             _telemetryCard.Controls.Add(_metricsGrid);
 
             Controls.Add(_telemetryCard);
-            Controls.Add(sp3);
+            Controls.Add(_sp3);
             Controls.Add(_diagCard);
-            Controls.Add(sp2);
+            Controls.Add(_sp2);
             Controls.Add(_gaugeCard);
-            Controls.Add(sp1);
+            Controls.Add(_sp1);
             Controls.Add(_driveCards);
         }
 
@@ -105,6 +108,51 @@ namespace DiskPulse.UI.Panels
             _metricsGrid.Controls.Add(v, col + 1, row);
             _metricLabels[key] = l;
             _metricValues[key] = v;
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.BgWorkspace;
+            _driveCards.BackColor = Theme.BgWorkspace;
+            _sp1.BackColor = Theme.BgWorkspace;
+            _sp2.BackColor = Theme.BgWorkspace;
+            _sp3.BackColor = Theme.BgWorkspace;
+
+            _gaugeCard.FillColor = Theme.BgCard;
+            _gaugeCard.BorderColor = Theme.Border;
+            _gaugeCard.BackColor = Theme.BgCard;
+            _barPerf.BackColor = Theme.BgCard;
+            _barHealth.BackColor = Theme.BgCard;
+
+            _diagCard.FillColor = Theme.BgWell;
+            _diagCard.BorderColor = Theme.Border;
+            _diagCard.BackColor = Theme.BgWell;
+            _lblDiagTitle.ForeColor = Theme.TextSecondary;
+            _lblDiagTitle.BackColor = Theme.BgWell;
+            _lblDiagBody.ForeColor = Theme.TextPrimary;
+            _lblDiagBody.BackColor = Theme.BgWell;
+            _lblDiagRec.BackColor = Theme.BgWell;
+
+            _telemetryCard.FillColor = Theme.BgCard;
+            _telemetryCard.BorderColor = Theme.Border;
+            _telemetryCard.BackColor = Theme.BgCard;
+            _metricsGrid.BackColor = Theme.BgCard;
+
+            foreach (var kv in _metricLabels)
+            {
+                kv.Value.ForeColor = Theme.TextMuted;
+                kv.Value.BackColor = Theme.BgCard;
+            }
+            foreach (var kv in _metricValues)
+            {
+                kv.Value.ForeColor = Theme.TextPrimary;
+                kv.Value.BackColor = Theme.BgCard;
+            }
+
+            if (_lastDisks != null && _lastSelectedIndex >= 0 && _lastSelectedIndex < _lastDisks.Count)
+                Bind(_lastDisks, _lastSelectedIndex);
+
+            Invalidate(true);
         }
 
         public void ApplyLanguage()
@@ -119,6 +167,8 @@ namespace DiskPulse.UI.Panels
 
         public void Bind(List<DiskInfo> allDisks, int selectedIndex)
         {
+            _lastDisks = allDisks;
+            _lastSelectedIndex = selectedIndex;
             ApplyLanguage();
             _driveCards.SetDisks(allDisks, selectedIndex);
             if (allDisks == null || selectedIndex < 0 || selectedIndex >= allDisks.Count) return;
@@ -169,11 +219,12 @@ namespace DiskPulse.UI.Panels
         }
     }
 
-    // ==================== S.M.A.R.T. VIEW + ATTRIBUTE INSPECTOR + PURE DARK OFFSET STEPPERS ====================
+    // ==================== S.M.A.R.T. VIEW + ATTRIBUTE INSPECTOR + THEME-AWARE OFFSET STEPPERS ====================
     internal class SmartView : Panel
     {
         private Label _lblMeta;
         private DataGridView _grid;
+        private Panel _sp1, _sp2;
 
         private RoundedCard _inspectorCard;
         private Label _lblInspTitle;
@@ -181,6 +232,8 @@ namespace DiskPulse.UI.Panels
 
         private RoundedCard _offsetCard;
         private Label _lblOffTitle;
+        private FlowLayoutPanel _offsetRow;
+        private readonly List<Label> _offsetLabels = new List<Label>();
         private DarkStepper _stepRealloc;
         private DarkStepper _stepPending;
         private DarkStepper _stepUncorr;
@@ -195,7 +248,7 @@ namespace DiskPulse.UI.Panels
         {
             Dock = DockStyle.Fill;
             BackColor = Theme.BgWorkspace;
-            Padding = new Padding(22, 10, 22, 16);
+            Padding = Theme.Pad(22, 10, 22, 16);
             DoubleBuffered = true;
             BuildUi();
         }
@@ -205,19 +258,20 @@ namespace DiskPulse.UI.Panels
             _lblMeta = new Label
             {
                 Dock = DockStyle.Top,
-                Height = 24,
+                Height = Theme.S(26),
                 Font = Theme.FontSmall,
                 ForeColor = Theme.TextSecondary,
+                BackColor = Theme.BgWorkspace,
                 TextAlign = ContentAlignment.MiddleLeft,
                 UseMnemonic = false
             };
 
-            // Bottom 1: Pure Dark Offset Calibration Bar (zero Win32 white spinners!)
+            // Bottom 1: Offset Calibration Bar
             _offsetCard = new RoundedCard
             {
                 Dock = DockStyle.Bottom,
-                Height = 68,
-                Padding = new Padding(14, 9, 14, 9),
+                Height = Theme.S(80),
+                Padding = Theme.Pad(14, 9, 14, 9),
                 FillColor = Theme.BgCard
             };
 
@@ -226,18 +280,18 @@ namespace DiskPulse.UI.Panels
                 Text = Loc.T("smart.offset_hdr"),
                 UseMnemonic = false,
                 Dock = DockStyle.Top,
-                Height = 18,
+                Height = Theme.S(22),
                 Font = Theme.FontTiny,
                 ForeColor = Theme.TextMuted,
                 BackColor = Theme.BgCard
             };
 
-            var row = new FlowLayoutPanel
+            _offsetRow = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Theme.BgCard,
                 WrapContents = false,
-                Padding = new Padding(0, 5, 0, 0)
+                Padding = Theme.Pad(0, 5, 0, 0)
             };
 
             _stepRealloc = MakeOffsetStepper();
@@ -245,12 +299,12 @@ namespace DiskPulse.UI.Panels
             _stepUncorr = MakeOffsetStepper();
             _stepCrc = MakeOffsetStepper();
 
-            row.Controls.Add(MakeOffsetLabel("Realloc:")); row.Controls.Add(_stepRealloc);
-            row.Controls.Add(MakeOffsetLabel("Pending:")); row.Controls.Add(_stepPending);
-            row.Controls.Add(MakeOffsetLabel("Uncorr:")); row.Controls.Add(_stepUncorr);
-            row.Controls.Add(MakeOffsetLabel("CRC:")); row.Controls.Add(_stepCrc);
+            _offsetRow.Controls.Add(MakeOffsetLabel("Realloc:")); _offsetRow.Controls.Add(_stepRealloc);
+            _offsetRow.Controls.Add(MakeOffsetLabel("Pending:")); _offsetRow.Controls.Add(_stepPending);
+            _offsetRow.Controls.Add(MakeOffsetLabel("Uncorr:")); _offsetRow.Controls.Add(_stepUncorr);
+            _offsetRow.Controls.Add(MakeOffsetLabel("CRC:")); _offsetRow.Controls.Add(_stepCrc);
 
-            _btnApplyOffset = new PulseButton { Text = Loc.T("btn.apply"), Width = 88, Height = 26, Primary = true, Margin = new Padding(8, 0, 6, 0) };
+            _btnApplyOffset = new PulseButton { Text = Loc.T("btn.apply"), Width = Theme.S(102), Height = Theme.S(28), Primary = true, Margin = Theme.Pad(8, 0, 6, 0) };
             _btnApplyOffset.Click += delegate
             {
                 if (_currentDisk == null || OffsetSaved == null) return;
@@ -263,26 +317,26 @@ namespace DiskPulse.UI.Panels
                 });
             };
 
-            _btnResetOffset = new PulseButton { Text = Loc.T("btn.reset"), Width = 58, Height = 26, Margin = new Padding(0) };
+            _btnResetOffset = new PulseButton { Text = Loc.T("btn.reset"), Width = Theme.S(66), Height = Theme.S(28), Margin = new Padding(0) };
             _btnResetOffset.Click += delegate
             {
                 _stepRealloc.Value = 0; _stepPending.Value = 0; _stepUncorr.Value = 0; _stepCrc.Value = 0;
                 if (_currentDisk != null && OffsetSaved != null) OffsetSaved(this, new SmartOffset());
             };
 
-            row.Controls.Add(_btnApplyOffset);
-            row.Controls.Add(_btnResetOffset);
-            _offsetCard.Controls.Add(row);
+            _offsetRow.Controls.Add(_btnApplyOffset);
+            _offsetRow.Controls.Add(_btnResetOffset);
+            _offsetCard.Controls.Add(_offsetRow);
             _offsetCard.Controls.Add(_lblOffTitle);
 
-            var sp1 = new Panel { Dock = DockStyle.Bottom, Height = 8, BackColor = Theme.BgWorkspace };
+            _sp1 = new Panel { Dock = DockStyle.Bottom, Height = Theme.S(8), BackColor = Theme.BgWorkspace };
 
-            // Bottom 2: S.M.A.R.T. Attribute Inspector Panel (explains clicked row!)
+            // Bottom 2: S.M.A.R.T. Attribute Inspector Panel
             _inspectorCard = new RoundedCard
             {
                 Dock = DockStyle.Bottom,
-                Height = 62,
-                Padding = new Padding(14, 8, 14, 8),
+                Height = Theme.S(76),
+                Padding = Theme.Pad(14, 8, 14, 8),
                 FillColor = Theme.BgWell,
                 BorderColor = Theme.Border
             };
@@ -291,7 +345,7 @@ namespace DiskPulse.UI.Panels
                 Text = "Attribute Inspector",
                 UseMnemonic = false,
                 Dock = DockStyle.Top,
-                Height = 18,
+                Height = Theme.S(22),
                 Font = Theme.FontSmallBold,
                 ForeColor = Theme.PulseCyan,
                 BackColor = Theme.BgWell
@@ -308,18 +362,18 @@ namespace DiskPulse.UI.Panels
             _inspectorCard.Controls.Add(_lblInspBody);
             _inspectorCard.Controls.Add(_lblInspTitle);
 
-            var sp2 = new Panel { Dock = DockStyle.Bottom, Height = 8, BackColor = Theme.BgWorkspace };
+            _sp2 = new Panel { Dock = DockStyle.Bottom, Height = Theme.S(8), BackColor = Theme.BgWorkspace };
 
             // S.M.A.R.T. Grid
             _grid = CreateDarkDataGrid();
             _grid.ScrollBars = ScrollBars.Vertical;
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", Width = 70, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ID", HeaderText = "ID", Width = 52, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Attribute", HeaderText = "Attribute", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 170, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Thresh", HeaderText = "Thresh", Width = 62, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Value", HeaderText = "Value", Width = 54, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Worst", HeaderText = "Worst", Width = 56, SortMode = DataGridViewColumnSortMode.NotSortable });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Raw", HeaderText = "Raw / Decoded Value", Width = 220, SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Status", Width = Theme.S(78), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ID", HeaderText = "ID", Width = Theme.S(58), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Attribute", HeaderText = "Attribute", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = Theme.S(170), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Thresh", HeaderText = "Thresh", Width = Theme.S(68), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Value", HeaderText = "Value", Width = Theme.S(62), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Worst", HeaderText = "Worst", Width = Theme.S(64), SortMode = DataGridViewColumnSortMode.NotSortable });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Raw", HeaderText = "Raw / Decoded Value", Width = Theme.S(225), SortMode = DataGridViewColumnSortMode.NotSortable });
 
             _grid.Columns["ID"].DefaultCellStyle.Font = Theme.FontMonoBold;
             _grid.Columns["Thresh"].DefaultCellStyle.Font = Theme.FontMono;
@@ -343,11 +397,40 @@ namespace DiskPulse.UI.Panels
             _grid.SelectionChanged += delegate { UpdateInspectorFromSelection(); };
 
             Controls.Add(_grid);
-            Controls.Add(sp2);
+            Controls.Add(_sp2);
             Controls.Add(_inspectorCard);
-            Controls.Add(sp1);
+            Controls.Add(_sp1);
             Controls.Add(_offsetCard);
             Controls.Add(_lblMeta);
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.BgWorkspace;
+            _lblMeta.BackColor = Theme.BgWorkspace;
+            _lblMeta.ForeColor = Theme.TextSecondary;
+            _sp1.BackColor = Theme.BgWorkspace;
+            _sp2.BackColor = Theme.BgWorkspace;
+
+            _offsetCard.FillColor = Theme.BgCard;
+            _offsetCard.BorderColor = Theme.Border;
+            _offsetCard.BackColor = Theme.BgCard;
+            _lblOffTitle.BackColor = Theme.BgCard;
+            _lblOffTitle.ForeColor = Theme.TextMuted;
+            _offsetRow.BackColor = Theme.BgCard;
+            foreach (var l in _offsetLabels) { l.BackColor = Theme.BgCard; l.ForeColor = Theme.TextSecondary; }
+
+            _inspectorCard.FillColor = Theme.BgWell;
+            _inspectorCard.BorderColor = Theme.Border;
+            _inspectorCard.BackColor = Theme.BgWell;
+            _lblInspTitle.BackColor = Theme.BgWell;
+            _lblInspBody.BackColor = Theme.BgWell;
+            _lblInspBody.ForeColor = Theme.TextSecondary;
+
+            ApplyGridTheme(_grid);
+            ApplyDarkThemeHandles();
+            UpdateInspectorFromSelection();
+            Invalidate(true);
         }
 
         private void UpdateInspectorFromSelection()
@@ -355,6 +438,7 @@ namespace DiskPulse.UI.Panels
             if (_currentDisk == null || _grid.SelectedRows.Count == 0)
             {
                 _lblInspTitle.Text = Loc.IsId ? "Penjelasan Atribut S.M.A.R.T." : "S.M.A.R.T. Attribute Inspector";
+                _lblInspTitle.ForeColor = Theme.PulseCyan;
                 _lblInspBody.Text = Loc.T("smart.select_hint");
                 return;
             }
@@ -366,48 +450,36 @@ namespace DiskPulse.UI.Panels
             _lblInspBody.Text = Loc.GetAttributeDescription(attr, _currentDisk.Kind);
         }
 
-        private static Label MakeOffsetLabel(string text)
+        private Label MakeOffsetLabel(string text)
         {
-            return new Label
+            var l = new Label
             {
                 Text = text, AutoSize = true, Font = Theme.FontTiny, ForeColor = Theme.TextSecondary,
-                BackColor = Theme.BgCard, Padding = new Padding(0, 5, 2, 0), Margin = new Padding(2, 0, 0, 0)
+                BackColor = Theme.BgCard, Padding = Theme.Pad(0, 5, 2, 0), Margin = Theme.Pad(2, 0, 0, 0)
             };
+            _offsetLabels.Add(l);
+            return l;
         }
 
         private static DarkStepper MakeOffsetStepper()
         {
-            return new DarkStepper { Minimum = -50000, Maximum = 50000, Size = new Size(80, 26), Margin = new Padding(1, 0, 6, 0) };
+            return new DarkStepper { Minimum = -50000, Maximum = 50000, Size = Theme.Sz(84, 28), Margin = Theme.Pad(1, 0, 6, 0) };
         }
 
         public static DataGridView CreateDarkDataGrid()
         {
             var g = new DataGridView
             {
-                Dock = DockStyle.Fill, BackgroundColor = Theme.BgWell, BorderStyle = BorderStyle.FixedSingle,
-                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal, GridColor = Theme.BorderSubtle,
+                Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
                 RowHeadersVisible = false, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false, ReadOnly = true, SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false, EnableHeadersVisualStyles = false,
                 ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single,
                 ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
-                ColumnHeadersHeight = 28, RowTemplate = { Height = 25 }
+                ColumnHeadersHeight = Theme.S(34), RowTemplate = { Height = Theme.S(30) }
             };
-            g.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = Theme.BgCard, ForeColor = Theme.TextSecondary, Font = Theme.FontSmallBold,
-                SelectionBackColor = Theme.BgCard, SelectionForeColor = Theme.TextSecondary, Padding = new Padding(6, 0, 6, 0)
-            };
-            g.DefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = Theme.BgWell, ForeColor = Theme.TextPrimary, Font = Theme.FontSmall,
-                SelectionBackColor = Color.FromArgb(30, 42, 52), SelectionForeColor = Theme.TextPrimary, Padding = new Padding(6, 0, 6, 0)
-            };
-            g.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = Theme.BgRowAlt, ForeColor = Theme.TextPrimary,
-                SelectionBackColor = Color.FromArgb(30, 42, 52), SelectionForeColor = Theme.TextPrimary
-            };
+            ApplyGridTheme(g);
             try
             {
                 typeof(DataGridView).InvokeMember("DoubleBuffered",
@@ -418,10 +490,34 @@ namespace DiskPulse.UI.Panels
             return g;
         }
 
+        public static void ApplyGridTheme(DataGridView g)
+        {
+            if (g == null) return;
+            g.BackgroundColor = Theme.BgWell;
+            g.GridColor = Theme.BorderSubtle;
+            g.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = Theme.BgCard, ForeColor = Theme.TextSecondary, Font = Theme.FontSmallBold,
+                SelectionBackColor = Theme.BgCard, SelectionForeColor = Theme.TextSecondary, Padding = Theme.Pad(6, 0, 6, 0)
+            };
+            g.DefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = Theme.BgWell, ForeColor = Theme.TextPrimary, Font = Theme.FontSmall,
+                SelectionBackColor = Theme.BgGridSelect, SelectionForeColor = Theme.TextPrimary, Padding = Theme.Pad(6, 0, 6, 0)
+            };
+            g.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
+            {
+                BackColor = Theme.BgRowAlt, ForeColor = Theme.TextPrimary,
+                SelectionBackColor = Theme.BgGridSelect, SelectionForeColor = Theme.TextPrimary
+            };
+            g.Invalidate();
+        }
+
         public void ApplyDarkThemeHandles()
         {
-            NativeInterop.EnableDarkScrollbars(_grid.Handle);
-            foreach (Control c in _grid.Controls) NativeInterop.EnableDarkScrollbars(c.Handle);
+            if (!_grid.IsHandleCreated) return;
+            NativeInterop.ApplyScrollbarTheme(_grid.Handle, Theme.IsLight);
+            foreach (Control c in _grid.Controls) NativeInterop.ApplyScrollbarTheme(c.Handle, Theme.IsLight);
         }
 
         public void ApplyLanguage()

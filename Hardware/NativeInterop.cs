@@ -171,6 +171,9 @@ namespace DiskPulse.Hardware
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool DestroyIcon(IntPtr hIcon);
 
+        [DllImport("gdi32.dll")]
+        public static extern IntPtr AddFontMemResourceEx(IntPtr pbFont, uint cbFont, IntPtr pdv, out uint pcFonts);
+
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool SetProcessWorkingSetSize(
@@ -226,10 +229,15 @@ namespace DiskPulse.Hardware
 
         public static void ApplyModernDarkChrome(IntPtr hwnd, int borderColorBgr)
         {
+            ApplyWindowChrome(hwnd, false, borderColorBgr);
+        }
+
+        public static void ApplyWindowChrome(IntPtr hwnd, bool isLight, int borderColorBgr)
+        {
             if (hwnd == IntPtr.Zero) return;
             try
             {
-                int dark = 1;
+                int dark = isLight ? 0 : 1;
                 if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int)) != 0)
                     DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref dark, sizeof(int));
 
@@ -244,8 +252,13 @@ namespace DiskPulse.Hardware
 
         public static void EnableDarkScrollbars(IntPtr hwnd)
         {
+            ApplyScrollbarTheme(hwnd, false);
+        }
+
+        public static void ApplyScrollbarTheme(IntPtr hwnd, bool isLight)
+        {
             if (hwnd == IntPtr.Zero) return;
-            try { SetWindowTheme(hwnd, "DarkMode_Explorer", null); } catch { }
+            try { SetWindowTheme(hwnd, isLight ? "Explorer" : "DarkMode_Explorer", null); } catch { }
         }
 
         public static void DragWindow(IntPtr hwnd)

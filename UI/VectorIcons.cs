@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
@@ -20,7 +21,7 @@ namespace DiskPulse.UI
         {
             var prev = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var pen = new Pen(color, 1.45f))
+            using (var pen = new Pen(color, Theme.Sf(1.45f)))
             {
                 pen.LineJoin = LineJoin.Round;
                 pen.StartCap = LineCap.Round;
@@ -104,6 +105,45 @@ namespace DiskPulse.UI
                             g.DrawEllipse(pen, x + w * 0.52f, y + h * 0.57f, w * 0.22f, h * 0.22f);
                         }
                         break;
+                }
+            }
+            g.SmoothingMode = prev;
+        }
+
+        public static void DrawThemeIcon(Graphics g, bool showSun, RectangleF r, Color color)
+        {
+            var prev = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float x = r.X, y = r.Y, w = r.Width, h = r.Height;
+            using (var pen = new Pen(color, Theme.Sf(1.45f)))
+            {
+                pen.LineJoin = LineJoin.Round;
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                if (showSun)
+                {
+                    float cx = x + w * 0.5f, cy = y + h * 0.5f;
+                    float cr = w * 0.22f;
+                    g.DrawEllipse(pen, cx - cr, cy - cr, cr * 2f, cr * 2f);
+                    float r1 = w * 0.34f, r2 = w * 0.45f;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double ang = i * Math.PI / 4.0;
+                        float ca = (float)Math.Cos(ang);
+                        float sa = (float)Math.Sin(ang);
+                        g.DrawLine(pen, cx + ca * r1, cy + sa * r1, cx + ca * r2, cy + sa * r2);
+                    }
+                }
+                else
+                {
+                    // Minimal crescent moon
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddArc(x + w * 0.16f, y + h * 0.16f, w * 0.68f, h * 0.68f, 35, 250);
+                        path.AddArc(x + w * 0.36f, y + h * 0.12f, w * 0.52f, h * 0.52f, 240, -165);
+                        path.CloseFigure();
+                        g.DrawPath(pen, path);
+                    }
                 }
             }
             g.SmoothingMode = prev;

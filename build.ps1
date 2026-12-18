@@ -8,6 +8,9 @@ New-Item -ItemType Directory -Path $objDir -Force | Out-Null
 
 $icoPath = Join-Path $assetsDir 'DiskPulse.ico'
 $pngPath = Join-Path $assetsDir 'DiskPulse.png'
+$fontMedPath = Join-Path $assetsDir 'fonts\PlusJakartaSans-Medium.ttf'
+$fontSemiPath = Join-Path $assetsDir 'fonts\PlusJakartaSans-SemiBold.ttf'
+$fontBoldPath = Join-Path $assetsDir 'fonts\PlusJakartaSans-Bold.ttf'
 $licPath = Join-Path $root 'LICENSE.txt'
 $manifest = Join-Path $root 'app.manifest'
 
@@ -58,6 +61,9 @@ $appArgs = @(
     "/win32icon:$icoPath",
     "/resource:$pngPath,DiskPulse.png",
     "/resource:$icoPath,DiskPulse.ico",
+    "/resource:$fontMedPath,PlusJakartaSans-Medium.ttf",
+    "/resource:$fontSemiPath,PlusJakartaSans-SemiBold.ttf",
+    "/resource:$fontBoldPath,PlusJakartaSans-Bold.ttf",
     "/resource:$licPath,LICENSE.txt",
     '/reference:System.dll',
     '/reference:System.Core.dll',
@@ -86,6 +92,9 @@ $setupArgs = @(
     "/resource:$appObjOut,DiskPulse.exe",
     "/resource:$pngPath,DiskPulse.png",
     "/resource:$icoPath,DiskPulse.ico",
+    "/resource:$fontMedPath,PlusJakartaSans-Medium.ttf",
+    "/resource:$fontSemiPath,PlusJakartaSans-SemiBold.ttf",
+    "/resource:$fontBoldPath,PlusJakartaSans-Bold.ttf",
     "/resource:$licPath,LICENSE.txt",
     '/reference:System.dll',
     '/reference:System.Core.dll',
@@ -107,7 +116,7 @@ $hSetup = (Get-FileHash $setupOut -Algorithm SHA256).Hash
 $hPortable = (Get-FileHash $portableOut -Algorithm SHA256).Hash
 $sumsPath = Join-Path $outDir 'SHA256SUMS.txt'
 @(
-    "# DiskPulse v2.2.0 SHA-256 Checksums"
+    "# DiskPulse v2.3.0 SHA-256 Checksums"
     "$hSetup  DiskPulseSetup.exe"
     "$hPortable  DiskPulsePortable.exe"
 ) | Set-Content -Path $sumsPath -Encoding UTF8
